@@ -3,7 +3,8 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
     FaArrowLeft, FaBuilding, FaUsers, FaCalendar, FaMapMarkerAlt,
     FaEdit, FaTrash, FaEnvelope, FaPhone, FaSearch, FaFilter,
-    FaDownload, FaCheckCircle, FaTimesCircle, FaClock, FaChevronLeft, FaChevronRight
+    FaDownload, FaCheckCircle, FaTimesCircle, FaClock, FaChevronLeft, FaChevronRight,
+    FaExclamationTriangle
 } from 'react-icons/fa';
 import toast, { Toaster } from 'react-hot-toast';
 import apiService from '../../services/api';
@@ -19,6 +20,7 @@ const CompanyDetail = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterStatus, setFilterStatus] = useState('all');
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [currentPage, setCurrentPage] = useState(1);
     const [rowsPerPage, setRowsPerPage] = useState(10);
 
@@ -33,12 +35,28 @@ const CompanyDetail = () => {
         applyFilters();
     }, [applicants, searchTerm, filterStatus]);
 
+    // const fetchCompanyDetails = async () => {
+    //     if (!company) {
+    //         try {
+    //             const response = await apiService.getCompany(id);
+    //             if (response.success) {
+    //                 setCompany(response.data);
+    //             }
+    //         } catch (error) {
+    //             toast.error('Failed to fetch company details');
+    //             console.error(error);
+    //         }
+    //     }
+    // };
+
+
     const fetchCompanyDetails = async () => {
-        if (!company) {
+        if (!company) {  // Only fetch if not passed via props
             try {
                 const response = await apiService.getCompany(id);
                 if (response.success) {
                     setCompany(response.data);
+                    console.log('response.data: ',response.data);
                 }
             } catch (error) {
                 toast.error('Failed to fetch company details');
@@ -85,10 +103,6 @@ const CompanyDetail = () => {
     };
 
     const handleDeleteCompany = async () => {
-        if (!window.confirm(`Are you sure you want to delete ${company.company}? This will remove all applicant records.`)) {
-            return;
-        }
-
         const loadingToast = toast.loading('Deleting company...');
 
         try {
@@ -96,6 +110,7 @@ const CompanyDetail = () => {
 
             if (response.success) {
                 toast.success(response.message, { id: loadingToast });
+                setShowDeleteModal(false);
                 navigate('/companies');
             } else {
                 toast.error(response.message, { id: loadingToast });
@@ -232,7 +247,7 @@ const CompanyDetail = () => {
                         Edit Company
                     </button>
                     <button
-                        onClick={handleDeleteCompany}
+                        onClick={() => setShowDeleteModal(true)}
                         className="px-6 py-2.5 bg-red-600 text-white rounded-xl font-medium hover:bg-red-700 transition-all flex items-center gap-2"
                     >
                         <FaTrash />
@@ -245,8 +260,22 @@ const CompanyDetail = () => {
             <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-8 shadow-xl text-white">
                 <div className="flex items-start justify-between">
                     <div className="flex items-center gap-6">
-                        <div className={`w-24 h-24 bg-white bg-opacity-20 backdrop-blur-sm rounded-2xl flex items-center justify-center text-white font-bold text-3xl shadow-lg`}>
-                            {company.logo}
+                        <div className="w-24 h-24 bg-white bg-opacity-20 backdrop-blur-sm rounded-2xl overflow-hidden shadow-lg">
+                            {company.logo && (company.logo.startsWith('http') || company.logo.startsWith('https')) ? (
+                                <img
+                                    src={company.logo}
+                                    alt={`${company.company} logo`}
+                                    className="w-full h-full object-contain p-2"
+                                    onError={(e) => {
+                                        e.target.style.display = 'none';
+                                        e.target.parentElement.innerHTML = `<div class="w-full h-full flex items-center justify-center text-white font-bold text-3xl">${company.company.substring(0, 2).toUpperCase()}</div>`;
+                                    }}
+                                />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center text-white font-bold text-3xl">
+                                    {company.logo || company.company.substring(0, 2).toUpperCase()}
+                                </div>
+                            )}
                         </div>
                         <div>
                             <h1 className="text-4xl font-bold mb-2" style={{ fontFamily: 'Sora, sans-serif' }}>
@@ -528,8 +557,8 @@ const CompanyDetail = () => {
                                                 key={i}
                                                 onClick={() => setCurrentPage(pageNum)}
                                                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${currentPage === pageNum
-                                                        ? 'bg-blue-600 text-white'
-                                                        : 'border border-gray-300 text-gray-700 hover:bg-gray-100'
+                                                    ? 'bg-blue-600 text-white'
+                                                    : 'border border-gray-300 text-gray-700 hover:bg-gray-100'
                                                     }`}
                                             >
                                                 {pageNum}
@@ -545,6 +574,81 @@ const CompanyDetail = () => {
                                 >
                                     Next <FaChevronRight />
                                 </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+
+
+
+                {showDeleteModal && (
+                    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 animate-fade-in">
+                        <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-scale-in">
+                            {/* Modal Header */}
+                            <div className="px-6 py-5 border-b border-gray-200">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                                        <FaExclamationTriangle className="text-2xl text-red-600" />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-xl font-bold text-gray-900">Delete Company</h3>
+                                        <p className="text-sm text-gray-500">This action cannot be undone</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Modal Body */}
+                            <div className="p-6">
+                                <div className="mb-6">
+                                    <p className="text-gray-700 text-base mb-3">
+                                        Are you sure you want to delete <span className="font-semibold text-gray-900">{company?.company || company?.company_name || 'this company'}</span>?
+                                    </p>
+                                    <p className="text-sm text-gray-600">
+                                        All associated data including applicants and drive information will be permanently removed from the system.
+                                    </p>
+                                </div>
+
+                                {/* Company Info Card */}
+                                <div className="bg-gray-50 rounded-lg p-4 mb-6 border border-gray-200">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0">
+                                            {company?.logo && (company.logo.startsWith('http') || company.logo.startsWith('https')) ? (
+                                                <img
+                                                    src={company.logo}
+                                                    alt={company.company || company.company_name}
+                                                    className="w-full h-full object-contain bg-white p-1"
+                                                />
+                                            ) : (
+                                                <div className="w-full h-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-sm">
+                                                    {company?.logo || (company?.company || company?.company_name || 'C').substring(0, 2).toUpperCase()}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="font-semibold text-gray-900 truncate">{company?.company || company?.company_name}</p>
+                                            <p className="text-sm text-gray-600 truncate">{company?.role}</p>
+                                            <p className="text-xs text-gray-500 mt-0.5">{company?.department}</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Action Buttons */}
+                                <div className="flex gap-3">
+                                    <button
+                                        onClick={() => setShowDeleteModal(false)}
+                                        className="flex-1 px-4 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-all"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        onClick={handleDeleteCompany}
+                                        className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-all flex items-center justify-center gap-2"
+                                    >
+                                        <FaTrash className="text-sm" />
+                                        Delete
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>

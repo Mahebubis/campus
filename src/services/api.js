@@ -6,6 +6,8 @@ class APIService {
     this.token = localStorage.getItem('tpo_token');
   }
 
+
+
   // Get auth headers
   getHeaders() {
     const token = localStorage.getItem('tpo_token');
@@ -20,6 +22,56 @@ class APIService {
 
     return headers;
   }
+
+
+  // Drive Events APIs
+  async getDriveEvents(month = null, year = null, status = null) {
+    const params = new URLSearchParams();
+    if (month) params.append("month", month);
+    if (year) params.append("year", year);
+    if (status) params.append("status", status);
+
+    const queryString = params.toString();
+    // ✅ CORRECT
+    const url = `${API_BASE_URL}/drives/drive_events.php${queryString ? "?" + queryString : ""}`;
+
+    const response = await fetch(url, {
+      method: "GET",
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse(response);
+  }
+
+  async createDriveEvent(eventData) {
+    const response = await fetch(`${API_BASE_URL}/drives/drive_events.php`, {
+      method: "POST",
+      headers: this.getHeaders(),
+      body: JSON.stringify(eventData),
+    });
+
+    return this.handleResponse(response);
+  }
+
+  async updateDriveEvent(eventId, eventData) {
+    const response = await fetch(`${API_BASE_URL}/drives/drive_events.php`, {
+      method: "PUT",
+      headers: this.getHeaders(),
+      body: JSON.stringify({ ...eventData, id: eventId }),
+    });
+
+    return this.handleResponse(response);
+  }
+
+  async deleteDriveEvent(eventId) {
+    const response = await fetch(`${API_BASE_URL}/drives/drive_events.php?id=${eventId}`, {
+      method: "DELETE",
+      headers: this.getHeaders(),
+    });
+
+    return this.handleResponse(response);
+  }
+
 
   // Get company applicants
   async getCompanyApplicants(companyId) {
@@ -297,26 +349,68 @@ class APIService {
   }
 
   // Settings APIs
+  // async getSettings() {
+  //   const response = await fetch(`${API_BASE_URL}/settings/settings.php`, {
+  //     method: 'GET',
+
+  //     headers: this.getHeaders(),
+  //   });
+
+  //   return this.handleResponse(response);
+  // }
+
+
+  // async updateSettings(settings) {
+  //   const response = await fetch(`${API_BASE_URL}/settings/settings.php`, {
+  //     method: 'POST',
+
+  //     headers: this.getHeaders(),
+  //     body: JSON.stringify(settings),
+  //   });
+
+  //   return this.handleResponse(response);
+  // }
+
+  // Settings APIs
   async getSettings() {
     const response = await fetch(`${API_BASE_URL}/settings/settings.php`, {
-      method: 'GET',
-
+      method: "GET",
       headers: this.getHeaders(),
     });
-
     return this.handleResponse(response);
   }
 
   async updateSettings(settings) {
     const response = await fetch(`${API_BASE_URL}/settings/settings.php`, {
-      method: 'POST',
-
+      method: "POST",
       headers: this.getHeaders(),
       body: JSON.stringify(settings),
     });
-
     return this.handleResponse(response);
   }
+
+  // Upload Logo
+  async uploadLogo(file, directory = "logos") {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("directory", directory);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/upload/logo.php`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("tpo_token")}`,
+        },
+        body: formData,
+      });
+
+      return await response.json();
+    } catch (error) {
+      console.error("Upload error:", error);
+      return { success: false, message: error.message };
+    }
+  }
+
 }
 
 // Create singleton instance

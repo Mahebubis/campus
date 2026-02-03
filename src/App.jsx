@@ -16,6 +16,11 @@ import WebinarThankYouPage from './pages/Webinar/WebinarThankYouPage';
 import ViewFullProfile from './pages/Webinar/ViewFullProfile';
 import CompanyDetail from './pages/Drives/CompanyDetail';
 import SessionGuard from './SessionGuard';
+import FeedbackForm from './pages/Webinar/FeedbackForm';
+import WebinarFeedback from './pages/Webinar/WebinarFeedback';
+import CsvPaymentUpload from './pages/Webinar/upload';
+import EditCompany from './pages/Drives/EditCompany';
+import WebinarStaticFunnel from './pages/Webinar/WebinarStaticFunnel';
 
 function App() {
 
@@ -127,6 +132,43 @@ function App() {
           }
         />
 
+
+        <Route
+          path="/webinar-one"
+          element={
+            isAuthenticated
+              ? isWebinarUser
+                ? <Navigate to="/webinars" replace />
+                : <Navigate to="/dashboard" replace />
+              : <FeedbackForm />
+          }
+        />
+
+
+        <Route
+          path="/get-certificate"
+          element={
+            isAuthenticated
+              ? isWebinarUser
+                ? <Navigate to="/webinars" replace />
+                : <Navigate to="/dashboard" replace />
+              : <WebinarFeedback />
+          }
+        />
+
+
+        <Route
+          path="/upload"
+          element={
+            isAuthenticated
+              ? isWebinarUser
+                ? <Navigate to="/webinars" replace />
+                : <Navigate to="/dashboard" replace />
+              : <CsvPaymentUpload />
+          }
+        />
+
+
         <Route path="/full-profile" element={<ViewFullProfile />} />
 
         <Route
@@ -166,6 +208,7 @@ function App() {
                     element={<WebinarDashboard onLogout={handleLogout} name={user.name} email={user.email} />}
                   /> */}
                   <Route path="/webinars" element={<WebinarDashboard onLogout={handleLogout} name={user.full_name} email={user.email} user={user} />} />
+                  <Route path="/sales-funnel" element={<WebinarStaticFunnel onLogout={handleLogout} name={user.full_name} email={user.email} user={user} />} />
                   <Route path="*" element={<Navigate to="/webinars" replace />} />
                 </Routes>
               ) : (
@@ -177,6 +220,7 @@ function App() {
                     <Route path="/analytics" element={<Analytics />} />
                     <Route path="/companies" element={<Companies />} />
                     <Route path="/companies/:id" element={<CompanyDetail />} />
+                    <Route path="/companies/:id/edit" element={<EditCompany />} />
                     <Route path="/drives" element={<DriveManagement />} />
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/" element={<Navigate to="/dashboard" replace />} />

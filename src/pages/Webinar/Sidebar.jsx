@@ -95,7 +95,7 @@
 
 
 import React from 'react';
-import { LayoutDashboard, Calendar, Users, UserPlus, History } from 'lucide-react';
+import { LayoutDashboard, CalendarCheck, Calendar, Upload, Users, UserPlus, History, MessageSquare } from 'lucide-react';
 import { FaSignOutAlt } from 'react-icons/fa';
 
 const Sidebar = ({ activeView, setActiveView, onLogout, name, email, userRole }) => {
@@ -115,6 +115,7 @@ const Sidebar = ({ activeView, setActiveView, onLogout, name, email, userRole })
             icon: Calendar,
             adminOnly: false
         },
+
         // Admin-only menu items
         {
             id: 'account-management',
@@ -133,7 +134,26 @@ const Sidebar = ({ activeView, setActiveView, onLogout, name, email, userRole })
             label: 'History',
             icon: History,
             adminOnly: true
-        }
+        },
+        {
+            id: 'qna',
+            label: 'Q&A',
+            icon: MessageSquare,
+            adminOnly: false
+        },
+
+        {
+            id: 'attendance',
+            label: 'Attendance',
+            icon: CalendarCheck,
+            adminOnly: false
+        },
+        {
+            id: 'bulkuploads',
+            label: 'Bulk Uploads',
+            icon: Upload,
+            adminOnly: true
+        },
     ];
 
     // Filter menu items based on user role
@@ -141,11 +161,32 @@ const Sidebar = ({ activeView, setActiveView, onLogout, name, email, userRole })
 
     return (
         <div className="w-64 bg-gradient-to-b from-indigo-900 to-indigo-800 text-white shadow-2xl relative min-h-screen flex flex-col">
-            <div className="p-6 border-b border-indigo-700">
+            {/* <div className="p-6 border-b border-indigo-700">
                 <h1 className="text-2xl font-bold tracking-tight">Webinar Portal</h1>
                 <p className="text-indigo-300 text-sm mt-1">Management System</p>
                 {isAdmin && (
                     <span className="inline-block mt-2 px-2 py-1 bg-amber-500 text-xs font-semibold rounded">
+                        ADMIN
+                    </span>
+                )}
+            </div> */}
+
+            <div className="p-6 border-b border-indigo-700">
+                <div className="flex items-center gap-3 mb-2">
+                    <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center shadow-lg">
+                        <img
+                            src="/mainLogo.png"
+                            alt="Logo"
+                            className="w-10 h-10 object-contain"
+                        />
+                    </div>
+                    <div>
+                        <h1 className="text-xl font-bold tracking-tight">Webinar Portal</h1>
+                        <p className="text-indigo-300 text-xs">Management System</p>
+                    </div>
+                </div>
+                {isAdmin && (
+                    <span className="inline-block px-2 py-1 bg-amber-500 text-xs font-semibold rounded">
                         ADMIN
                     </span>
                 )}

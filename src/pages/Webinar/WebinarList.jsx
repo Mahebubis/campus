@@ -38,11 +38,22 @@ const WebinarList = ({ onViewDetail }) => {
   };
 
 
+  // const fetchWebinars = async () => {
+  //   try {
+  //     setLoading(true);
+  //     const response = await fetch(
+  //       `https://campus.internshipstudio.com/api/webinars/list.php?page=${currentPage}&limit=${itemsPerPage}`
+  //     );
   const fetchWebinars = async () => {
     try {
       setLoading(true);
       const response = await fetch(
-        `https://campus.internshipstudio.com/api/webinars/list.php?page=${currentPage}&limit=${itemsPerPage}`
+        `https://campus.internshipstudio.com/api/webinars/list.php?page=${currentPage}&limit=${itemsPerPage}`,
+        {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('tpo_token')}`
+          }
+        }
       );
       const data = await response.json();
 

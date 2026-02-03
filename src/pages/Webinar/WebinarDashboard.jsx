@@ -79,6 +79,9 @@ import AssignLeads from './AssignLeads';
 import History from './History';
 import Sidebar from './Sidebar';
 import CounsellorManagement from './CounsellorManagement ';
+import QandA from './QandA';
+import WebinarAttendance from './WebinarAttendance';
+import BulkUploads from './BulkUpload';
 
 const WebinarDashboard = ({ onLogout, name, email, user }) => {
     const [activeView, setActiveView] = useState('dashboard');
@@ -108,8 +111,11 @@ const WebinarDashboard = ({ onLogout, name, email, user }) => {
             case activeView === 'webinars':
                 return <WebinarList onViewDetail={handleViewWebinarDetail} />;
 
+            // case activeView === 'webinar-detail':
+            //     return <WebinarDetail webinarDate={selectedWebinarDate} onBack={() => setActiveView('webinars')} />;
+
             case activeView === 'webinar-detail':
-                return <WebinarDetail webinarDate={selectedWebinarDate} onBack={() => setActiveView('webinars')} />;
+                return <WebinarDetail webinarDate={selectedWebinarDate} onBack={() => setActiveView('webinars')} userRole={user?.user_role} userId={user?.id} />;
 
             case activeView === 'account-management':
                 return <AccountManagement user={user} />;
@@ -125,6 +131,15 @@ const WebinarDashboard = ({ onLogout, name, email, user }) => {
 
             case activeView === 'history':
                 return <History />;
+
+                case activeView === 'attendance':
+                return <WebinarAttendance />;
+
+                case activeView === 'bulkuploads':
+                return <BulkUploads />;
+
+                case activeView === 'qna':
+            return <QandA />;
 
             default:
                 return <WebinarFunnel />;

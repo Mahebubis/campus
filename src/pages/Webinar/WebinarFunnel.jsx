@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Users, CheckCircle, Video, TrendingUp, DollarSign, Calendar, ChevronDown, Filter } from 'lucide-react';
+import { FaRupeeSign } from 'react-icons/fa';
 
 const WebinarFunnel = () => {
     const [funnelData, setFunnelData] = useState({
@@ -107,6 +108,23 @@ const WebinarFunnel = () => {
     // const attendedRate = funnelData.confirmed > 0 ? ((funnelData.attended / funnelData.confirmed) * 100).toFixed(1) : 0;
     // const conversionRate = funnelData.leads > 0 ? ((funnelData.conversions / funnelData.leads) * 100).toFixed(1) : 0;
     // ===== Funnel Percentages (REAL CALCULATION) =====
+    // const confirmedRate =
+    //     funnelData.leads > 0
+    //         ? ((funnelData.confirmed / funnelData.leads) * 100).toFixed(1)
+    //         : 0;
+
+    // const attendedRate =
+    //     funnelData.confirmed > 0
+    //         ? ((funnelData.attended / funnelData.confirmed) * 100).toFixed(1)
+    //         : 0;
+
+    // const conversionRate =
+    //     funnelData.attended > 0
+    //         ? ((funnelData.conversions / funnelData.attended) * 100).toFixed(1)
+    //         : 0;
+
+
+
     const confirmedRate =
         funnelData.leads > 0
             ? ((funnelData.confirmed / funnelData.leads) * 100).toFixed(1)
@@ -114,12 +132,12 @@ const WebinarFunnel = () => {
 
     const attendedRate =
         funnelData.confirmed > 0
-            ? ((funnelData.attended / funnelData.confirmed) * 100).toFixed(1)
+            ? ((funnelData.attended / funnelData.leads) * 100).toFixed(1)
             : 0;
 
     const conversionRate =
         funnelData.attended > 0
-            ? ((funnelData.conversions / funnelData.attended) * 100).toFixed(1)
+            ? ((funnelData.conversions / funnelData.leads) * 100).toFixed(1)
             : 0;
 
 
@@ -300,7 +318,7 @@ const WebinarFunnel = () => {
                                             <div className="text-gray-500 text-sm mt-1">Converted to sales</div>
                                         </div>
                                         <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-pink-500 to-pink-600 flex items-center justify-center shadow-lg">
-                                            <DollarSign className="w-8 h-8 text-white font-bold" />
+                                            <FaRupeeSign className="w-8 h-8 text-white font-bold" />
                                         </div>
                                     </div>
                                 </div>
@@ -340,9 +358,9 @@ const WebinarFunnel = () => {
                         <div className="bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl p-6 text-white shadow-xl">
                             <div className="text-center">
                                 <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center mx-auto mb-4">
-                                    <DollarSign className="w-8 h-8 text-white" />
+                                    <FaRupeeSign className="w-8 h-8 text-white" />
                                 </div>
-                                <div className="text-4xl font-bold mb-2">${(funnelData.conversions * 100).toLocaleString()}</div>
+                                <div className="text-4xl font-bold mb-2">₹{(funnelData.conversions * 100).toLocaleString()}</div>
                                 <div className="text-orange-200 text-sm uppercase tracking-wider font-medium">Estimated Revenue</div>
                             </div>
                         </div>

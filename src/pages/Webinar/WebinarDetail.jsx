@@ -1,286 +1,753 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowLeft, User, Calendar, Mail, Phone, Save, Edit3 } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
 
-const WebinarDetail = ({ webinarDate, onBack }) => {
-  const [candidates, setCandidates] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [editingNoteId, setEditingNoteId] = useState(null);
-  const [noteText, setNoteText] = useState('');
-  const [editingIntent, setEditingIntent] = useState(null); // { candidateId, intentType }
-  const [intentValue, setIntentValue] = useState('');
-  const [savingNote, setSavingNote] = useState(false);
-  const [updatingStatus, setUpdatingStatus] = useState(null); // { candidateId, statusType }
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(5); // Show 10 candidates per page
-  const [selectedCandidate, setSelectedCandidate] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [filters, setFilters] = useState({
-    confirmed: 'all',      // 'all', 'yes', 'no'
-    attended: 'all',       // 'all', 'yes', 'no'
-    converted: 'all',      // 'all', 'yes', 'no'
-    sortOrder: 'desc'      // 'asc', 'desc'
-  });
-  // Pagination logic
-  // const indexOfLastItem = currentPage * itemsPerPage;
-  // const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  // const currentCandidates = candidates.slice(indexOfFirstItem, indexOfLastItem);
-  // const totalPages = Math.ceil(candidates.length / itemsPerPage);
-
-  const handlePageChange = (pageNumber) => {
-    setCurrentPage(pageNumber);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+import { ArrowLeft, User, Calendar, Mail, ArrowUpDown, CheckCircle, Phone, Save, Edit3, Search, Eye, Filter, TrendingDown, TrendingUp, Info } from 'lucide-react';
 
 
-  // Apply filters and sorting
-  const filteredCandidates = candidates.filter(candidate => {
-    // Filter by confirmed
-    if (filters.confirmed === 'yes' && candidate.confirmed !== 1) return false;
-    if (filters.confirmed === 'no' && candidate.confirmed === 1) return false;
+const FilterDropdown = ({ value, options, onChange, colorMap }) => {
+  const dropdownRef = useRef(null);
+  const [open, setOpen] = useState(false);
 
-    // Filter by attended
-    if (filters.attended === 'yes' && candidate.attended !== 1) return false;
-    if (filters.attended === 'no' && candidate.attended === 1) return false;
-
-    // Filter by converted
-    if (filters.converted === 'yes' && candidate.converted !== 1) return false;
-    if (filters.converted === 'no' && candidate.converted === 1) return false;
-
-    return true;
-  }).sort((a, b) => {
-    const dateA = new Date(a.registration_date);
-    const dateB = new Date(b.registration_date);
-    return filters.sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
-  });
-
-  // Update pagination to use filteredCandidates instead of candidates
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentCandidates = filteredCandidates.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(filteredCandidates.length / itemsPerPage);
-
-
-  const FilterBar = () => {
-    const activeFiltersCount = Object.values(filters).filter(
-      (val, idx) => idx < 3 && val !== 'all'
-    ).length;
-
-    const resetFilters = () => {
-      setFilters({
-        confirmed: 'all',
-        attended: 'all',
-        converted: 'all',
-        sortOrder: 'desc'
-      });
-      setCurrentPage(1);
-    };
-
-    return (
-      <div className="bg-white border border-gray-200 rounded-xl p-4 mb-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-            </svg>
-            <h3 className="text-lg font-semibold text-gray-900">Filters</h3>
-            {activeFiltersCount > 0 && (
-              <span className="px-2 py-0.5 bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-full">
-                {activeFiltersCount} active
-              </span>
-            )}
-          </div>
-
-          {activeFiltersCount > 0 && (
-            <button
-              onClick={resetFilters}
-              className="text-sm text-indigo-600 hover:text-indigo-700 font-medium flex items-center gap-1"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              Reset All
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {/* Confirmed Filter */}
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1.5">
-              Confirmed Status
-            </label>
-            <select
-              value={filters.confirmed}
-              onChange={(e) => {
-                setFilters(prev => ({ ...prev, confirmed: e.target.value }));
-                setCurrentPage(1);
-              }}
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white"
-            >
-              <option value="all">All</option>
-              <option value="yes">✓ Confirmed</option>
-              <option value="no">✗ Not Confirmed</option>
-            </select>
-          </div>
-
-          {/* Attended Filter */}
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1.5">
-              Attended Status
-            </label>
-            <select
-              value={filters.attended}
-              onChange={(e) => {
-                setFilters(prev => ({ ...prev, attended: e.target.value }));
-                setCurrentPage(1);
-              }}
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none bg-white"
-            >
-              <option value="all">All</option>
-              <option value="yes">✓ Attended</option>
-              <option value="no">✗ Not Attended</option>
-            </select>
-          </div>
-
-          {/* Converted Filter */}
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1.5">
-              Converted Status
-            </label>
-            <select
-              value={filters.converted}
-              onChange={(e) => {
-                setFilters(prev => ({ ...prev, converted: e.target.value }));
-                setCurrentPage(1);
-              }}
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none bg-white"
-            >
-              <option value="all">All</option>
-              <option value="yes">✓ Converted</option>
-              <option value="no">✗ Not Converted</option>
-            </select>
-          </div>
-
-          {/* Sort Order */}
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1.5">
-              Registration Date
-            </label>
-            <select
-              value={filters.sortOrder}
-              onChange={(e) => {
-                setFilters(prev => ({ ...prev, sortOrder: e.target.value }));
-                setCurrentPage(1);
-              }}
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-500 focus:border-gray-500 outline-none bg-white"
-            >
-              <option value="desc">↓ Newest First</option>
-              <option value="asc">↑ Oldest First</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Results Summary */}
-        <div className="mt-4 pt-3 border-t border-gray-200">
-          <p className="text-sm text-gray-600">
-            Showing <span className="font-semibold text-indigo-600">{filteredCandidates.length}</span> of{' '}
-            <span className="font-semibold text-gray-900">{candidates.length}</span> candidates
-          </p>
-        </div>
-      </div>
-    );
-  };
-
-  const handleDisabledClick = (message) => {
-    showToast(message, 'error');
-  };
 
 
   useEffect(() => {
-    if (webinarDate) {
-      fetchCandidates();
-      setCurrentPage(1);
-    }
-  }, [webinarDate]);
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    };
 
-  const handleRowClick = (candidate) => {
-    setSelectedCandidate(candidate);
-    setIsModalOpen(true);
-  };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setSelectedCandidate(null);
-  };
 
-  const getStatusIcon = (status) => {
-    return status === 1 ? (
-      <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center">
-        <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-        </svg>
+  return (
+    <div
+      ref={dropdownRef}
+      className="relative text-[11px] w-[110px]"
+    >
+
+
+      {/* Selected */}
+      <button
+        onClick={() => setOpen(!open)}
+        className={`w-full px-3 py-1.5 rounded-md font-semibold border 
+  flex justify-between items-center shadow-sm
+  transition-all hover:shadow-md
+  ${colorMap[value]}`}
+      >
+
+        {options.find(o => o.value === value)?.label || 'All'}
+        <span className="ml-1">▾</span>
+      </button>
+
+      {/* Dropdown */}
+      {open && (
+        <div className="absolute z-50 mt-2 w-full bg-white/95 backdrop-blur
+border border-slate-200 rounded-md shadow-xl py-1">
+
+          {options.map(opt => (
+            <div
+              key={opt.value}
+              onClick={() => {
+                onChange(opt.value);
+                setOpen(false);
+              }}
+              className={`px-3 py-1.5 cursor-pointer font-semibold text-[11px]
+transition-colors rounded
+hover:bg-slate-100
+${opt.value === value ? 'bg-slate-100' : ''}
+${colorMap[opt.value]}`}
+
+            >
+              {opt.label}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+
+import { History, ArrowRight } from 'lucide-react';
+
+
+
+// ================= STATUS LABEL + COLOR HELPERS =================
+const getStatusLabel = (type, value) => {
+  if (type === 'confirmed')
+    return value === 1 ? 'Confirmed' : 'Not Confirmed';
+  if (type === 'attended')
+    return value === 1 ? 'Attended' : 'Not Attended';
+  if (type === 'converted')
+    return value === 1 ? 'Converted' : 'Not Converted';
+  return 'N/A';
+};
+
+const getStatusClass = (value) =>
+  value === 1
+    ? 'bg-emerald-100 text-emerald-700'
+    : 'bg-rose-100 text-rose-700';
+
+// ================= INTENT LABEL + COLOR HELPERS =================
+const getIntentClass = (value) => {
+  if (value === 'high') return 'bg-emerald-100 text-emerald-700';
+  if (value === 'medium') return 'bg-amber-100 text-amber-700';
+  if (value === 'low') return 'bg-rose-100 text-rose-700';
+  return 'bg-slate-100 text-slate-600'; // N/A
+};
+
+
+
+// QnA Modal
+const QnAModal = ({ open, onClose, data }) => {
+  if (!open || !data) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <div className="bg-white w-full max-w-md rounded-2xl shadow-2xl">
+        <div className="p-6 border-b border-slate-200">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <h3 className="text-lg font-bold text-slate-900">Q&A Details</h3>
+            </div>
+            <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div className="p-6 space-y-4">
+          <div>
+            <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Certification Interest</p>
+            <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-3">
+              <p className="text-sm text-slate-800">{data.certification_interest || 'Not specified'}</p>
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Questions</p>
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 max-h-48 overflow-y-auto">
+              <p className="text-sm text-slate-800 whitespace-pre-wrap">{data.questions || 'No questions asked'}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="p-4 border-t border-slate-200">
+          <button
+            onClick={onClose}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg font-semibold transition"
+          >
+            Close
+          </button>
+        </div>
       </div>
-    ) : (
-      <div className="w-8 h-8 rounded-full border-2 border-gray-300 bg-gray-100" />
-    );
+    </div>
+  );
+};
+
+// Feedback Modal
+const FeedbackModal = ({ open, onClose, data }) => {
+  if (!open || !data) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <div className="bg-white w-full max-w-lg rounded-2xl shadow-2xl">
+        <div className="p-6 border-b border-slate-200">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+              </svg>
+              <h3 className="text-lg font-bold text-slate-900">Webinar Feedback</h3>
+            </div>
+            <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div className="p-6 space-y-4 max-h-[500px] overflow-y-auto">
+          {/* Rating */}
+          <div>
+            <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Rating</p>
+            <div className="flex gap-1">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <svg
+                  key={star}
+                  className={`w-6 h-6 ${star <= data.rating ? 'text-yellow-400 fill-current' : 'text-slate-300'}`}
+                  viewBox="0 0 20 20"
+                >
+                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+              ))}
+              <span className="ml-2 text-sm font-semibold text-slate-700">{data.rating}/5</span>
+            </div>
+          </div>
+
+          {/* Would Recommend */}
+          <div>
+            <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Would Recommend</p>
+            <span className={`inline-flex px-3 py-1 rounded-full text-sm font-semibold ${data.would_recommend === 'Yes' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'
+              }`}>
+              {data.would_recommend || 'Not specified'}
+            </span>
+          </div>
+
+          {/* Certification Interest */}
+          <div>
+            <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Certification Interest</p>
+            <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-3">
+              <p className="text-sm text-slate-800">{data.certification_interest || 'Not specified'}</p>
+            </div>
+          </div>
+
+          {/* What They Learned */}
+          <div>
+            <p className="text-xs font-semibold text-slate-500 uppercase mb-2">What They Learned</p>
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+              <p className="text-sm text-slate-800 whitespace-pre-wrap">{data.learned || 'No response'}</p>
+            </div>
+          </div>
+
+          {/* Suggestions */}
+          <div>
+            <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Suggestions</p>
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <p className="text-sm text-slate-800 whitespace-pre-wrap">{data.suggestions || 'No suggestions'}</p>
+            </div>
+          </div>
+
+          {/* Submitted At */}
+          {data.created_at && (
+            <div className="text-xs text-slate-500 text-center pt-2 border-t">
+              Submitted on {new Date(data.created_at).toLocaleString()}
+            </div>
+          )}
+        </div>
+
+        <div className="p-4 border-t border-slate-200">
+          <button
+            onClick={onClose}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg font-semibold transition"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const NotesHistoryModal = ({ open, onClose, logs, currentUserId }) => {
+  const [expandedNote, setExpandedNote] = useState(null);
+
+  if (!open) return null;
+
+  // Color palette for different counsellors
+  const colorPalette = [
+    { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200', hover: 'hover:bg-blue-100' },
+    { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200', hover: 'hover:bg-purple-100' },
+    { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', hover: 'hover:bg-emerald-100' },
+    { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200', hover: 'hover:bg-amber-100' },
+    { bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200', hover: 'hover:bg-rose-100' },
+    { bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-200', hover: 'hover:bg-indigo-100' },
+  ];
+
+  // Assign colors to counsellors
+  const counsellorColors = {};
+  let colorIndex = 0;
+  logs.forEach(log => {
+    if (!counsellorColors[log.user_id]) {
+      counsellorColors[log.user_id] = colorPalette[colorIndex % colorPalette.length];
+      colorIndex++;
+    }
+  });
+
+  const truncateText = (text, maxLength = 50) => {
+    if (!text || text.length <= maxLength) return text;
+    return text.substring(0, maxLength) + '...';
   };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl">
+        <div className="p-6 border-b border-slate-200">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <History className="w-5 h-5 text-indigo-600" />
+              <h3 className="text-lg font-bold text-slate-900">Notes History</h3>
+            </div>
+            <button
+              onClick={onClose}
+              className="text-slate-400 hover:text-slate-600 transition"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div className="p-6 max-h-[500px] overflow-y-auto space-y-3">
+          {logs.map((log, i) => {
+            const colors = counsellorColors[log.user_id];
+            const isCurrentUser = log.user_id === currentUserId;
+            const displayName = isCurrentUser ? '(You)' : log.name;
+            const isExpanded = expandedNote === i;
+
+            return (
+              <div
+                key={i}
+                className={`${colors.bg} ${colors.border} border rounded-lg p-4 transition-all duration-300 ${colors.hover}`}
+              >
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <div className={`w-8 h-8 rounded-full ${colors.bg} ${colors.text} border-2 ${colors.border} 
+                      flex items-center justify-center font-bold text-sm`}>
+                      {isCurrentUser ? 'Y' : log.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <span className={`font-semibold ${colors.text} text-sm`}>
+                        {displayName}
+                      </span>
+                      <p className="text-xs text-slate-500">
+                        {new Date(log.time).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3 space-y-2">
+                  {log.old && (
+                    <div className="relative">
+                      <p className="text-xs font-semibold text-slate-500 mb-1">Previous Note:</p>
+                      <div className="bg-white/70 rounded p-2 border border-slate-200">
+                        <p className="text-xs text-slate-600 line-through">
+                          {isExpanded ? log.old : truncateText(log.old)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="relative">
+                    <p className="text-xs font-semibold text-slate-700 mb-1">
+                      {log.old ? 'Updated Note:' : 'New Note:'}
+                    </p>
+                    <div className={`${colors.bg} rounded p-2 border ${colors.border}`}>
+                      <p className={`text-xs ${colors.text} font-medium`}>
+                        {isExpanded ? log.new : truncateText(log.new)}
+                      </p>
+                    </div>
+                  </div>
+
+                  {(log.new?.length > 50 || log.old?.length > 50) && (
+                    <button
+                      onClick={() => setExpandedNote(isExpanded ? null : i)}
+                      className={`text-xs ${colors.text} font-semibold hover:underline mt-1`}
+                    >
+                      {isExpanded ? 'Show less' : 'Read more'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          {logs.length === 0 && (
+            <div className="text-center py-8 text-slate-500">
+              <Info className="w-12 h-12 mx-auto mb-2 opacity-50" />
+              <p>No notes history available</p>
+            </div>
+          )}
+        </div>
+
+        <div className="p-4 border-t border-slate-200">
+          <button
+            onClick={onClose}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg font-semibold transition"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const NoteTooltip = ({ note, isVisible }) => {
+  if (!isVisible) return null;
+
+  return (
+    <div className="absolute z-50 bottom-full mb-2 left-1/2 transform -translate-x-1/2 
+      bg-slate-900 text-white text-xs rounded-lg p-3 shadow-2xl w-64 
+      animate-fadeIn pointer-events-none">
+      <div className="max-h-32 overflow-y-auto whitespace-pre-wrap">
+        {note}
+      </div>
+      <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1">
+        <div className="border-8 border-transparent border-t-slate-900"></div>
+      </div>
+    </div>
+  );
+};
+
+const LogsModal = ({ open, onClose, title, logs, currentUserId }) => {
+  if (!open) return null;
+
+  // Detect log type from title
+  const isStatus =
+    title.toLowerCase().includes('confirmed') ||
+    title.toLowerCase().includes('attended') ||
+    title.toLowerCase().includes('converted');
+
+  const statusType = title.toLowerCase().includes('confirmed')
+    ? 'confirmed'
+    : title.toLowerCase().includes('attended')
+      ? 'attended'
+      : title.toLowerCase().includes('converted')
+        ? 'converted'
+        : null;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+      <div className="bg-white w-[480px] rounded-2xl shadow-2xl p-6">
+
+        <div className="flex items-center gap-2 mb-4">
+          <History className="w-5 h-5 text-indigo-600" />
+          <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+        </div>
+
+        <div className="space-y-3 max-h-[320px] overflow-y-auto">
+          {logs.map((l, i) => {
+            console.log('l: ', l);
+            const isCurrentUser = l.user_id === currentUserId;
+            const displayName = isCurrentUser ? '(You)' : l.name;
+
+            return (
+              <div
+                key={i}
+                className="border border-slate-200 rounded-lg p-3 bg-slate-50"
+              >
+                <div className="flex justify-between text-sm font-medium">
+                  <span className="text-slate-800">{displayName}</span>
+                  <span className="text-slate-500 text-xs">
+                    {new Date(l.time).toLocaleString()}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 mt-2 text-sm">
+                  {/* OLD VALUE */}
+                  <span
+                    className={`px-2 py-0.5 rounded font-semibold ${isStatus
+                      ? getStatusClass(l.old)
+                      : getIntentClass(l.old)
+                      }`}
+                  >
+                    {isStatus
+                      ? getStatusLabel(statusType, l.old)
+                      : l.old ?? 'N/A'}
+                  </span>
+
+                  <ArrowRight className="w-4 h-4 text-slate-400" />
+
+                  {/* NEW VALUE */}
+                  <span
+                    className={`px-2 py-0.5 rounded font-semibold ${isStatus
+                      ? getStatusClass(l.new)
+                      : getIntentClass(l.new)
+                      }`}
+                  >
+                    {isStatus
+                      ? getStatusLabel(statusType, l.new)
+                      : l.new ?? 'N/A'}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <button
+          onClick={onClose}
+          className="mt-5 w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg font-semibold transition"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  );
+};
+
+
+const WebinarDetail = ({ webinarDate, onBack, userRole, userId }) => {
+
+
+  // const [candidates, setCandidates] = useState([]);
+  // Raw data (from API)
+  const [allCandidates, setAllCandidates] = useState([]);
+  const [dateSort, setDateSort] = useState('newest');
+  const [qnaModal, setQnaModal] = useState({
+    open: false,
+    data: null
+  });
+
+  const [feedbackModal, setFeedbackModal] = useState({
+    open: false,
+    data: null
+  });
+  const [notesModal, setNotesModal] = useState({
+    open: false,
+    logs: []
+  });
+  const [activeFilterType, setActiveFilterType] = useState(null);
+
+
+  // Displayed data (after filters)
+  const [candidates, setCandidates] = useState([]);
+
+  const [logsModal, setLogsModal] = useState({
+    open: false,
+    title: '',
+    logs: []
+  });
+
+
+  // Filters
+  const [filterLoading, setFilterLoading] = useState(false);
+
+  const [intentSort, setIntentSort] = useState({
+    pre: '',
+    webinar: '',
+    post: ''
+  });
+
+  const [sortOption, setSortOption] = useState("");
+
+
+  const [statusFilters, setStatusFilters] = useState({
+    confirmed: '',
+    attended: '',
+    converted: ''
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [editingNoteId, setEditingNoteId] = useState(null);
+  const [noteText, setNoteText] = useState('');
+  const [savingNote, setSavingNote] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [selectedCandidate, setSelectedCandidate] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+
+
+
+  const isAdmin = userRole === 'admin';
+
+  const dedupeById = (list) => {
+    const map = new Map();
+    list.forEach(item => {
+      if (!map.has(item.id)) {
+        map.set(item.id, item);
+      }
+    });
+    return Array.from(map.values());
+  };
+
+
+
   const fetchCandidates = async () => {
     try {
       setLoading(true);
-      const queryParams = new URLSearchParams({
-        webinar_date: webinarDate,
-        confirmed: filters.confirmed,
-        attended: filters.attended,
-        converted: filters.converted,
-        sort_order: filters.sortOrder
-      });
 
       const response = await fetch(
-        `https://campus.internshipstudio.com/api/webinars/details.php?${queryParams.toString()}`,
+        `https://campus.internshipstudio.com/api/webinars/details.php?webinar_date=${webinarDate}`,
         {
-          method: 'GET',
           headers: {
-            'Content-Type': 'application/json',
             Authorization: `Bearer ${localStorage.getItem('tpo_token')}`,
           },
         }
       );
+
       const data = await response.json();
 
+
       if (data.success) {
-        setCandidates(data.data);
+        const uniqueCandidates = dedupeById(data.data);
+        setAllCandidates(uniqueCandidates);
+        setCandidates(uniqueCandidates);
       }
-    } catch (error) {
-      console.error('Error fetching candidates:', error);
+
+    } catch (err) {
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleEditNote = (candidateId, currentNote) => {
-    setEditingNoteId(candidateId);
-    setNoteText(currentNote || '');
-  };
-
-  const handleEditIntent = (candidateId, intentType, currentValue) => {
-    setEditingIntent({ candidateId, intentType });
-    setIntentValue(currentValue || 'medium');
-  };
 
 
+  useEffect(() => {
+    if (webinarDate) {
+      fetchCandidates();
+    }
+  }, [webinarDate]);
 
+  // useEffect(() => {
+  //   let filtered = [...allCandidates];
+
+  //   /* ---------------- STATUS FILTERS ---------------- */
+  //   Object.entries(statusFilters).forEach(([key, value]) => {
+  //     if (value === 'yes') filtered = filtered.filter(c => c[key] === 1);
+  //     if (value === 'no') filtered = filtered.filter(c => c[key] === 0);
+  //   });
+
+  //   /* ---------------- INTENT SORT ---------------- */
+  //   // Find which intent column is active (pre / webinar / post)
+  //   const activeIntent = Object.entries(intentSort).find(([, v]) => v);
+
+  //   if (activeIntent) {
+  //     const [intentKey, order] = activeIntent;
+
+  //     // Priority mapping
+  //     const priorityMap =
+  //       order === 'high'
+  //         ? { high: 3, medium: 2, low: 1 }
+  //         : { low: 1, medium: 2, high: 3 };
+
+  //     filtered.sort((a, b) => {
+  //       const aVal = priorityMap[a[`${intentKey}_intent`]] ?? -1;
+  //       const bVal = priorityMap[b[`${intentKey}_intent`]] ?? -1;
+
+  //       // Push N/A / null to bottom
+  //       if (aVal === -1 && bVal === -1) return 0;
+  //       if (aVal === -1) return 1;
+  //       if (bVal === -1) return -1;
+
+  //       return order === 'high' ? bVal - aVal : aVal - bVal;
+  //     });
+  //   }
+
+  //   /* ---------------- UPDATE STATE ---------------- */
+  //   setCandidates(filtered);
+  //   setCurrentPage(1);
+  // }, [intentSort, statusFilters, allCandidates]);
+
+  useEffect(() => {
+    let filtered = [...allCandidates];
+
+    /* ---------------- STATUS FILTERS ---------------- */
+    Object.entries(statusFilters).forEach(([key, value]) => {
+      if (value === 'yes') filtered = filtered.filter(c => c[key] === 1);
+      if (value === 'no') filtered = filtered.filter(c => c[key] === 0);
+    });
+
+    /* ---------------- INTENT SORT (Priority Sort) ---------------- */
+    const activeIntent = Object.entries(intentSort).find(([, v]) => v);
+
+    if (activeIntent) {
+      const [intentKey, order] = activeIntent;
+
+      const priorityMap =
+        order === 'high'
+          ? { high: 3, medium: 2, low: 1 }
+          : { low: 1, medium: 2, high: 3 };
+
+      filtered.sort((a, b) => {
+        const aVal = priorityMap[a[`${intentKey}_intent`]] ?? -1;
+        const bVal = priorityMap[b[`${intentKey}_intent`]] ?? -1;
+
+        // Push N/A / null to bottom
+        if (aVal === -1 && bVal === -1) return 0;
+        if (aVal === -1) return 1;
+        if (bVal === -1) return -1;
+
+        return order === 'high' ? bVal - aVal : aVal - bVal;
+      });
+    }
+
+    /* ---------------- FINAL SORT (Single Dropdown) ---------------- */
+    if (sortOption) {
+      filtered.sort((a, b) => {
+        let aVal, bVal;
+
+        switch (sortOption) {
+          case "date_asc":
+            aVal = new Date(a.registration_date);
+            bVal = new Date(b.registration_date);
+            return aVal - bVal;
+
+          case "date_desc":
+            aVal = new Date(a.registration_date);
+            bVal = new Date(b.registration_date);
+            return bVal - aVal;
+
+          case "name_asc":
+            aVal = `${a.first_name} ${a.last_name}`.toLowerCase();
+            bVal = `${b.first_name} ${b.last_name}`.toLowerCase();
+            return aVal.localeCompare(bVal);
+
+          case "name_desc":
+            aVal = `${a.first_name} ${a.last_name}`.toLowerCase();
+            bVal = `${b.first_name} ${b.last_name}`.toLowerCase();
+            return bVal.localeCompare(aVal);
+
+          default:
+            return 0;
+        }
+      });
+    }
+
+    /* ---------------- UPDATE STATE ---------------- */
+    setCandidates(filtered);
+    // setCurrentPage(1);
+
+  }, [intentSort, statusFilters, sortOption, allCandidates]);
+
+
+  const filteredCandidates = dedupeById(candidates).filter(candidate => {
+
+    if (!searchTerm) return true;
+
+    const search = searchTerm.toLowerCase();
+    return (
+      candidate.first_name?.toLowerCase().includes(search) ||
+      candidate.last_name?.toLowerCase().includes(search) ||
+      candidate.email?.toLowerCase().includes(search) ||
+      candidate.mobile_number?.includes(search)
+    );
+  });
+
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentCandidates = filteredCandidates.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(filteredCandidates.length / itemsPerPage);
 
   const handleStatusToggle = async (candidateId, statusType, currentValue) => {
     const candidate = candidates.find(c => c.id === candidateId);
 
-    // 🔒 UNCHECK ORDER VALIDATION
     if (statusType === 'confirmed' && currentValue === true && candidate.attended === 1) {
       showToast('Please uncheck Attended first', 'error');
       return;
     }
 
-    if (statusType === 'attended' && currentValue === true && candidate.converted === 1) {
-      showToast('Please uncheck Converted first', 'error');
+    if (statusType === 'attended' && currentValue === false && candidate.confirmed !== 1) {
+      showToast('First, select Confirmed', 'error');   // 🔴 NEW
+      return;
+    }
+
+    if (statusType === 'converted' && currentValue === false && candidate.attended !== 1) {
+      showToast('First, select Attended', 'error');    // 🔴 NEW
       return;
     }
 
@@ -306,6 +773,24 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
       const data = await response.json();
 
       if (data.success) {
+
+        const newLog = {
+          user_id: userId,
+          name: 'You',
+          old: currentValue ? 1 : 0,
+          new: currentValue ? 0 : 1,
+          time: new Date().toISOString()
+        };
+
+        // Update status locally
+        setAllCandidates(prev =>
+          prev.map(c =>
+            c.id === candidateId
+              ? { ...c, [statusType]: currentValue ? 0 : 1 }
+              : c
+          )
+        );
+
         setCandidates(prev =>
           prev.map(c =>
             c.id === candidateId
@@ -314,17 +799,48 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
           )
         );
 
-        const labels = {
-          confirmed: 'Confirmed',
-          attended: 'Attended',
-          converted: 'Converted',
-        };
+        // Push logs in allCandidates
+        setAllCandidates(prev =>
+          prev.map(c =>
+            c.id === candidateId
+              ? {
+                ...c,
+                status_updaters: {
+                  ...c.status_updaters,
+                  [statusType]: [
+                    newLog,
+                    ...(c.status_updaters?.[statusType] || [])
+                  ]
+                }
+              }
+              : c
+          )
+        );
+
+        // Push logs in candidates
+        setCandidates(prev =>
+          prev.map(c =>
+            c.id === candidateId
+              ? {
+                ...c,
+                status_updaters: {
+                  ...c.status_updaters,
+                  [statusType]: [
+                    newLog,
+                    ...(c.status_updaters?.[statusType] || [])
+                  ]
+                }
+              }
+              : c
+          )
+        );
 
         showToast(
           `Status ${currentValue ? 'unmarked as' : 'marked as'} ${labels[statusType]}`,
           'success'
         );
-      } else {
+      }
+      else {
         showToast(data.message || 'Failed to update status', 'error');
       }
     } catch (err) {
@@ -334,9 +850,7 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
     }
   };
 
-
   const handleSaveIntent = async (candidateId, intentType, value) => {
-
     try {
       const response = await fetch('https://campus.internshipstudio.com/api/webinars/update_intent.php', {
         method: 'POST',
@@ -347,137 +861,161 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
         body: JSON.stringify({
           candidate_id: candidateId,
           intent_type: intentType,
-          // intent_value: intentValue,
           intent_value: value,
-
         }),
       });
 
       const data = await response.json();
 
-      if (data.success) {
-        // setCandidates(prevCandidates =>
-        //   prevCandidates.map(candidate =>
-        //     candidate.id === candidateId
-        //       ? { ...candidate, [intentType]: intentValue }
-        //       : candidate
-        //   )
-        // );
-        // setEditingIntent(null);
-        // setIntentValue('');
+      // if (data.success) {
+      //   setCandidates(prev =>
+      //     prev.map(c =>
+      //       c.id === candidateId ? { ...c, [intentType]: value } : c
+      //     )
+      //   );
+      //   showToast('Intent updated successfully');
+      // }
 
+
+      if (data.success) {
+
+        const newLog = {
+          user_id: userId,
+          name: 'You',
+          old: candidates.find(c => c.id === candidateId)?.[intentType] || 'N/A',
+          new: value,
+          time: new Date().toISOString()
+        };
+
+        // Update intent value
+        setAllCandidates(prev =>
+          prev.map(c =>
+            c.id === candidateId ? { ...c, [intentType]: value } : c
+          )
+        );
 
         setCandidates(prev =>
           prev.map(c =>
             c.id === candidateId ? { ...c, [intentType]: value } : c
           )
         );
-        showToast('Intent updated successfully');
 
+        // Push logs
+        setAllCandidates(prev =>
+          prev.map(c =>
+            c.id === candidateId
+              ? {
+                ...c,
+                intent_logs: {
+                  ...c.intent_logs,
+                  [intentType]: [
+                    newLog,
+                    ...(c.intent_logs?.[intentType] || [])
+                  ]
+                }
+              }
+              : c
+          )
+        );
+
+        setCandidates(prev =>
+          prev.map(c =>
+            c.id === candidateId
+              ? {
+                ...c,
+                intent_logs: {
+                  ...c.intent_logs,
+                  [intentType]: [
+                    newLog,
+                    ...(c.intent_logs?.[intentType] || [])
+                  ]
+                }
+              }
+              : c
+          )
+        );
+
+        showToast('Intent updated successfully');
       }
+
+
     } catch (error) {
       console.error('Error updating intent:', error);
     }
   };
 
-  const handleCancelIntent = () => {
-    setEditingIntent(null);
-    setIntentValue('');
-  };
-
-
 
   const renderIntentCell = (candidate, intentType) => {
     const currentValue = candidate[intentType] || 'N/A';
+    const hasLogs = isAdmin && candidate.intent_logs?.[intentType]?.length > 0;
 
     return (
-      //       <select
-      //         onFocus={(e) => {
-      //           e.target.classList.remove(
-      //             'bg-emerald-100', 'bg-yellow-100', 'bg-red-100', 'bg-blue-50'
-      //           );
-      //           e.target.classList.add('bg-white', 'text-gray-800');
-      //         }}
-      //         onBlur={(e) => {
-      //           e.target.className = e.target.dataset.originalClass;
-      //         }}
-      //         value={currentValue}
-      //         onChange={(e) =>
-      //           handleSaveIntent(candidate.id, intentType, e.target.value)
-      //         }
-      //         // className={`px-3 py-1.5 rounded-full text-xs font-semibold border outline-none cursor-pointer
-      //         data-original-class={`px-3 py-1.5 rounded-full text-xs font-semibold border outline-none cursor-pointer
-
-      //         ${currentValue === 'high'
-      //             ? 'bg-emerald-100 text-emerald-700 border-emerald-300'
-      //             : currentValue === 'medium'
-      //               ? 'bg-yellow-100 text-yellow-700 border-yellow-300'
-      //               : currentValue === 'low'
-      //                 ? 'bg-red-100 text-red-700 border-red-300'
-      //                 : currentValue === 'N/A'
-      //                   ? 'bg-blue-50 text-blue-600 border-blue-200'
-      //                   : 'bg-gray-100 text-gray-600 border-gray-300'
-      //           }
-      // `}
-      //       >
-      //   <select
-      //     onMouseDown={(e) => {
-      //       e.currentTarget.style.backgroundColor = '#ffffff';
-      //       e.currentTarget.style.color = '#1f2937';
-      //     }}
-      //     onBlur={(e) => {
-      //       e.currentTarget.removeAttribute('style');
-      //     }}
-      //     value={currentValue}
-      //     onChange={(e) =>
-      //       handleSaveIntent(candidate.id, intentType, e.target.value)
-      //     }
-      //     className={`px-3 py-1.5 rounded-full text-xs font-semibold border outline-none cursor-pointer
-      // ${currentValue === 'high'
-      //         ? 'bg-emerald-100 text-emerald-700 border-emerald-300'
-      //         : currentValue === 'medium'
-      //           ? 'bg-yellow-100 text-yellow-700 border-yellow-300'
-      //           : currentValue === 'low'
-      //             ? 'bg-red-100 text-red-700 border-red-300'
-      //             : currentValue === 'N/A'
-      //               ? 'bg-blue-50 text-blue-600 border-blue-200'
-      //               : ''
-      //       }`}
-      //   >
-
-      //     <option value="N/A">N/A</option>
-      //     <option value="high">High</option>
-      //     <option value="medium">Medium</option>
-      //     <option value="low">Low</option>
-      //   </select>
-      <div
-        className={`inline-flex rounded-full border px-1
-    ${currentValue === 'high'
-            ? 'bg-emerald-100 text-emerald-700 border-emerald-300'
-            : currentValue === 'medium'
-              ? 'bg-yellow-100 text-yellow-700 border-yellow-300'
-              : currentValue === 'low'
-                ? 'bg-red-100 text-red-700 border-red-300'
-                : 'bg-blue-50 text-blue-600 border-blue-200'
-          }
-  `}
-      >
-        <select
-          className="bg-transparent px-2 py-1 text-xs font-semibold outline-none cursor-pointer"
-          value={currentValue}
-          onChange={(e) =>
-            handleSaveIntent(candidate.id, intentType, e.target.value)
-          }
+      <div className="flex flex-col items-center justify-start min-h-[58px]">
+        {/* Dropdown */}
+        <div
+          className={`inline-flex rounded-md border transition-all duration-200 hover:shadow-md
+        ${currentValue === 'high'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+              : currentValue === 'medium'
+                ? 'bg-amber-50 text-amber-700 border-amber-300'
+                : currentValue === 'low'
+                  ? 'bg-rose-50 text-rose-700 border-rose-300'
+                  : 'bg-slate-50 text-slate-600 border-slate-200'
+            }`}
         >
-          <option value="N/A">N/A</option>
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
-        </select>
-      </div>
+          <select
+            className="bg-transparent px-2 py-1 text-xs font-semibold outline-none cursor-pointer"
+            value={currentValue}
+            onChange={(e) =>
+              handleSaveIntent(candidate.id, intentType, e.target.value)
+            }
+          >
+            <option value="N/A">N/A</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
 
+        {/* Logs placeholder (ALWAYS TAKES SPACE) */}
+        <div className="h-[16px] flex items-center justify-center mt-1">
+          {/* {hasLogs && (
+            
+            <button
+              onClick={() =>
+                setLogsModal({
+                  open: true,
+                  title: 'Confirmed Logs',
+                  logs: candidate.status_updaters.confirmed,
+                  currentUserId: candidate.current_user_id // Add this
+                })
+              }
+              className="text-[11px] text-emerald-600 hover:text-emerald-800 font-medium"
+            >
+              View Logs
+            </button>
+          )} */}
+          {hasLogs && (
+            <button
+              onClick={() =>
+                setLogsModal({
+                  open: true,
+                  title: `${intentType === 'pre_intent' ? 'Pre-Webinar' : intentType === 'webinar_intent' ? 'Webinar' : 'Post-Webinar'} Intent Logs`,
+                  logs: candidate.intent_logs[intentType],
+                  currentUserId: userId
+                })
+              }
+              className="text-[11px] text-emerald-600 hover:text-emerald-800 font-medium"
+            >
+              View Logs
+            </button>
+          )}
+        </div>
+      </div>
     );
   };
+
+
 
   const handleSaveNote = async (candidateId) => {
     try {
@@ -496,43 +1034,259 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
 
       const data = await response.json();
 
+      // if (data.success) {
+      //   setCandidates(prevCandidates =>
+      //     prevCandidates.map(candidate =>
+      //       candidate.id === candidateId
+      //         ? { ...candidate, notes: noteText }
+      //         : candidate
+      //     )
+      //   );
+      //   setEditingNoteId(null);
+      //   setNoteText('');
+      //   showToast('Note saved successfully');
+      // }
+
       if (data.success) {
-        setCandidates(prevCandidates =>
-          prevCandidates.map(candidate =>
-            candidate.id === candidateId
-              ? { ...candidate, notes: noteText }
-              : candidate
+
+        // 1️⃣ Update allCandidates
+        setAllCandidates(prev =>
+          prev.map(c =>
+            c.id === candidateId
+              ? { ...c, notes: noteText }
+              : c
           )
         );
+
+        // 2️⃣ Update candidates
+        setCandidates(prev =>
+          prev.map(c =>
+            c.id === candidateId
+              ? { ...c, notes: noteText }
+              : c
+          )
+        );
+
+
+        setAllCandidates(prev =>
+          prev.map(c =>
+            c.id === candidateId
+              ? {
+                ...c,
+                notes_logs: [newLog, ...(c.notes_logs || [])]
+              }
+              : c
+          )
+        );
+
+
+        // 3️⃣ Push notes history log instantly
+        const newLog = {
+          user_id: userId,
+          name: 'You',
+          old: candidates.find(c => c.id === candidateId)?.notes || '',
+          new: noteText,
+          time: new Date().toISOString()
+        };
+
+        setCandidates(prev =>
+          prev.map(c =>
+            c.id === candidateId
+              ? {
+                ...c,
+                notes_logs: [newLog, ...(c.notes_logs || [])]
+              }
+              : c
+          )
+        );
+
         setEditingNoteId(null);
         setNoteText('');
+        showToast('Note saved successfully');
       }
+
     } catch (error) {
       console.error('Error updating note:', error);
+      showToast('Failed to save note', 'error');
     } finally {
       setSavingNote(false);
     }
   };
 
-  const handleCancelEdit = () => {
-    setEditingNoteId(null);
-    setNoteText('');
-  };
+  const renderCounsellorNotes = (candidate) => {
+    if (!isAdmin || !candidate.counsellor_notes || candidate.counsellor_notes.length === 0) {
+      return null;
+    }
 
-  const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
+    // Color palette for counsellors
+    const colorPalette = [
+      { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-300' },
+      { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-300' },
+      { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-300' },
+      { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-300' },
+      { bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-300' },
+      { bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-300' },
+    ];
+
+    // Assign colors to counsellors
+    const counsellorColors = {};
+    let colorIndex = 0;
+    candidate.counsellor_notes.forEach(note => {
+      if (!counsellorColors[note.user_id]) {
+        counsellorColors[note.user_id] = colorPalette[colorIndex % colorPalette.length];
+        colorIndex++;
+      }
     });
+
+    return (
+      <div className="space-y-1.5 mb-2">
+        {candidate.counsellor_notes.map((note, idx) => {
+          const [hoveredNote, setHoveredNote] = useState(null);
+          const colors = counsellorColors[note.user_id];
+          const isCurrentUser = note.user_id === userId;
+          const displayName = isCurrentUser ? '(You)' : note.name;
+          const truncatedNote = note.note.length > 40
+            ? note.note.substring(0, 40) + '...'
+            : note.note;
+          const needsTruncation = note.note.length > 40;
+
+          return (
+            <div
+              key={idx}
+              className={`${colors.bg} ${colors.border} border rounded-md p-2 text-xs relative`}
+            >
+              <div className="flex items-start gap-1.5">
+                <span className={`font-semibold ${colors.text} flex-shrink-0`}>
+                  {displayName}:
+                </span>
+                <div className="flex-1 min-w-0">
+                  <span className="text-slate-700">
+                    {truncatedNote}
+                  </span>
+                  {needsTruncation && (
+                    <button
+                      onMouseEnter={() => setHoveredNote(idx)}
+                      onMouseLeave={() => setHoveredNote(null)}
+                      className={`ml-1 ${colors.text} font-semibold hover:underline relative`}
+                    >
+                      read more
+                      <NoteTooltip
+                        note={note.note}
+                        isVisible={hoveredNote === idx}
+                      />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
   };
 
+
+  const CounsellorNotesDisplay = ({ notes, currentUserId }) => {
+    const [hoveredNote, setHoveredNote] = useState(null);
+    const [tooltipPosition, setTooltipPosition] = useState({ x: 0, y: 0 });
+
+    const handleMouseEnter = (idx, event) => {
+      const rect = event.currentTarget.getBoundingClientRect();
+      setTooltipPosition({
+        x: rect.left + rect.width / 2,
+        y: rect.top - 10
+      });
+      setHoveredNote(idx);
+    };
+
+    // Color palette for counsellors
+    const colorPalette = [
+      { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-300' },
+      { bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-300' },
+      { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-300' },
+      { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-300' },
+      { bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-300' },
+      { bg: 'bg-indigo-50', text: 'text-indigo-700', border: 'border-indigo-300' },
+    ];
+
+    // Assign colors to counsellors
+    const counsellorColors = {};
+    let colorIndex = 0;
+    notes.forEach(note => {
+      if (!counsellorColors[note.user_id]) {
+        counsellorColors[note.user_id] = colorPalette[colorIndex % colorPalette.length];
+        colorIndex++;
+      }
+    });
+
+    return (
+      <>
+        <div className="space-y-1.5 mb-2">
+          {notes.map((note, idx) => {
+            const colors = counsellorColors[note.user_id];
+            const isCurrentUser = note.user_id === currentUserId;
+            const displayName = isCurrentUser ? '(You)' : note.name;
+            const truncatedNote = note.note.length > 40
+              ? note.note.substring(0, 40) + '...'
+              : note.note;
+            const needsTruncation = note.note.length > 40;
+
+            return (
+              <div
+                key={idx}
+                className={`${colors.bg} ${colors.border} border rounded-md p-2 text-xs`}
+              >
+                <div className="flex items-start gap-1.5">
+                  <span className={`font-semibold ${colors.text} flex-shrink-0`}>
+                    {displayName}:
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <span className="text-slate-700">
+                      {truncatedNote}
+                    </span>
+                    {needsTruncation && (
+                      <button
+                        onMouseEnter={(e) => handleMouseEnter(idx, e)}
+                        onMouseLeave={() => setHoveredNote(null)}
+                        className={`ml-1 ${colors.text} font-semibold hover:underline`}
+                      >
+                        read more
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Global Tooltip Portal */}
+        {hoveredNote !== null && (
+          <div
+            className="fixed z-[9999] pointer-events-none"
+            style={{
+              left: `${tooltipPosition.x}px`,
+              top: `${tooltipPosition.y}px`,
+              transform: 'translate(-50%, -100%)'
+            }}
+          >
+            <div className="bg-slate-900 text-white text-xs rounded-lg p-4 shadow-2xl max-w-md animate-fadeIn">
+              <div className="max-h-64 overflow-y-auto whitespace-pre-wrap">
+                {notes[hoveredNote].note}
+              </div>
+              {/* Arrow */}
+              <div className="absolute left-1/2 -translate-x-1/2 top-full">
+                <div className="border-[6px] border-transparent border-t-slate-900"></div>
+              </div>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  };
   const showToast = (message, type = 'success') => {
     const toast = document.createElement('div');
-    toast.className = `fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg transition-all duration-300 ${type === 'success' ? 'bg-green-500' : 'bg-red-500'
+    toast.className = `fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg transition-all duration-300 ${type === 'success' ? 'bg-emerald-500' : 'bg-rose-500'
       } text-white font-medium max-w-md`;
     toast.textContent = message;
     document.body.appendChild(toast);
@@ -543,305 +1297,49 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
     }, 3000);
   };
 
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  };
+
+  const formatDateTime = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
+      <div className="flex items-center justify-center h-screen bg-gradient-to-br from-slate-50 to-slate-100">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-indigo-600 mx-auto"></div>
+          <p className="mt-4 text-slate-600 font-medium">Loading candidates...</p>
+        </div>
       </div>
     );
   }
 
 
-  // const CandidateModal = () => {
-  //   if (!isModalOpen || !selectedCandidate) return null;
+  const intentColors = {
+    '': 'bg-blue-50 text-blue-700 border-blue-300',
+    high: 'bg-emerald-50 text-emerald-700 border-emerald-400',
+    low: 'bg-amber-50 text-amber-800 border-amber-400'
+  };
 
-  //   return (
-  //     <div
-  //       className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"
-  //       onClick={closeModal}
-  //     >
-  //       <div
-  //         className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto"
-  //         onClick={(e) => e.stopPropagation()}
-  //       >
-  //         {/* Header */}
-  //         <div className="bg-gradient-to-r from-indigo-600 to-indigo-700 p-6 rounded-t-2xl">
-  //           <div className="flex justify-between items-start">
-  //             <div className="flex items-center gap-4">
-  //               <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center text-indigo-600 font-bold text-xl shadow-lg">
-  //                 {selectedCandidate.first_name.charAt(0)}{selectedCandidate.last_name.charAt(0)}
-  //               </div>
-  //               <div>
-  //                 <h2 className="text-2xl font-bold text-white">
-  //                   {selectedCandidate.first_name} {selectedCandidate.last_name}
-  //                 </h2>
-  //                 <p className="text-indigo-100 text-sm mt-1">{selectedCandidate.email}</p>
-  //               </div>
-  //             </div>
-  //             <button
-  //               onClick={closeModal}
-  //               className="text-white hover:bg-indigo-500 rounded-full p-2 transition-colors"
-  //             >
-  //               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-  //                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-  //               </svg>
-  //             </button>
-  //           </div>
-  //         </div>
+  const statusColors = {
+    '': 'bg-blue-50 text-blue-700 border-blue-300',
+    yes: 'bg-emerald-50 text-emerald-700 border-emerald-400',
+    no: 'bg-rose-50 text-rose-700 border-rose-400'
+  };
 
-  //         {/* Status Steps */}
-  //         <div className="px-6 py-8 bg-gray-50">
-  //           <h3 className="text-lg font-semibold text-gray-900 mb-6 text-center">Candidate Journey</h3>
-  //           <div className="flex justify-between items-center relative max-w-2xl mx-auto">
-  //             {/* Progress Line */}
-  //             <div className="absolute top-4 left-0 right-0 h-1 bg-gray-200" style={{ zIndex: 0 }}>
-  //               <div
-  //                 className="h-full bg-green-500 transition-all duration-500"
-  //                 style={{
-  //                   width: selectedCandidate.converted === 1 ? '100%' :
-  //                     selectedCandidate.attended === 1 ? '66%' :
-  //                       selectedCandidate.confirmed === 1 ? '33%' : '0%'
-  //                 }}
-  //               />
-  //             </div>
-
-  //             {/* Steps */}
-  //             <div className="flex justify-between w-full relative" style={{ zIndex: 1 }}>
-  //               {/* Confirmed */}
-  //               <div className="flex flex-col items-center bg-gray-50 px-2">
-  //                 {getStatusIcon(selectedCandidate.confirmed)}
-  //                 <span className={`mt-2 text-sm font-medium ${selectedCandidate.confirmed === 1 ? 'text-green-600' : 'text-gray-500'}`}>
-  //                   Confirmed
-  //                 </span>
-  //                 <span className="text-xs text-gray-400 mt-1">
-  //                   {selectedCandidate.confirmed === 1 ? 'Complete' : 'Pending'}
-  //                 </span>
-  //               </div>
-
-  //               {/* Attended */}
-  //               <div className="flex flex-col items-center bg-gray-50 px-2">
-  //                 {getStatusIcon(selectedCandidate.attended)}
-  //                 <span className={`mt-2 text-sm font-medium ${selectedCandidate.attended === 1 ? 'text-green-600' : 'text-gray-500'}`}>
-  //                   Attended
-  //                 </span>
-  //                 <span className="text-xs text-gray-400 mt-1">
-  //                   {selectedCandidate.attended === 1 ? 'Complete' : 'Pending'}
-  //                 </span>
-  //               </div>
-
-  //               {/* Converted */}
-  //               <div className="flex flex-col items-center bg-gray-50 px-2">
-  //                 {getStatusIcon(selectedCandidate.converted)}
-  //                 <span className={`mt-2 text-sm font-medium ${selectedCandidate.converted === 1 ? 'text-green-600' : 'text-gray-500'}`}>
-  //                   Converted
-  //                 </span>
-  //                 <span className="text-xs text-gray-400 mt-1">
-  //                   {selectedCandidate.converted === 1 ? 'Complete' : 'Pending'}
-  //                 </span>
-  //               </div>
-  //             </div>
-  //           </div>
-  //         </div>
-
-  //         {/* Details Grid */}
-  //         <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-  //           {/* Contact Information */}
-  //           <div className="space-y-4">
-  //             <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">Contact Information</h3>
-
-  //             <div className="flex items-start gap-3">
-  //               <Mail className="w-5 h-5 text-indigo-600 mt-0.5 flex-shrink-0" />
-  //               <div>
-  //                 <p className="text-xs text-gray-500 uppercase">Email</p>
-  //                 <p className="text-sm font-medium text-gray-900">{selectedCandidate.email}</p>
-  //               </div>
-  //             </div>
-
-  //             <div className="flex items-start gap-3">
-  //               <Phone className="w-5 h-5 text-indigo-600 mt-0.5 flex-shrink-0" />
-  //               <div>
-  //                 <p className="text-xs text-gray-500 uppercase">Phone</p>
-  //                 <p className="text-sm font-medium text-gray-900">{selectedCandidate.mobile_number}</p>
-  //               </div>
-  //             </div>
-
-  //             <div className="flex items-start gap-3">
-  //               <Calendar className="w-5 h-5 text-indigo-600 mt-0.5 flex-shrink-0" />
-  //               <div>
-  //                 <p className="text-xs text-gray-500 uppercase">Registration Date</p>
-  //                 <p className="text-sm font-medium text-gray-900">{formatDate(selectedCandidate.registration_date)}</p>
-  //               </div>
-  //             </div>
-
-  //             {selectedCandidate.availability && (
-  //               <div className="flex items-start gap-3">
-  //                 <div className="w-5 h-5 text-indigo-600 mt-0.5 flex-shrink-0">
-  //                   <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-  //                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-  //                   </svg>
-  //                 </div>
-  //                 <div>
-  //                   <p className="text-xs text-gray-500 uppercase">Availability</p>
-  //                   <p className="text-sm font-medium text-gray-900 capitalize">{selectedCandidate.availability}</p>
-  //                 </div>
-  //               </div>
-  //             )}
-  //           </div>
-
-  //           {/* Intent Levels */}
-  //           <div className="space-y-4">
-  //             <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">Intent Levels</h3>
-
-  //             <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-  //               <span className="text-sm font-medium text-gray-700">Pre-Webinar Intent</span>
-  //               <span className={`px-3 py-1 rounded-full text-xs font-semibold ${selectedCandidate.pre_intent === 'high' ? 'bg-emerald-100 text-emerald-700' :
-  //                 selectedCandidate.pre_intent === 'medium' ? 'bg-yellow-100 text-yellow-700' :
-  //                   selectedCandidate.pre_intent === 'low' ? 'bg-red-100 text-red-700' :
-  //                     'bg-blue-50 text-blue-600'
-  //                 }`}>
-  //                 {selectedCandidate.pre_intent || 'N/A'}
-  //               </span>
-  //             </div>
-
-  //             <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-  //               <span className="text-sm font-medium text-gray-700">Webinar Intent</span>
-  //               <span className={`px-3 py-1 rounded-full text-xs font-semibold ${selectedCandidate.webinar_intent === 'high' ? 'bg-emerald-100 text-emerald-700' :
-  //                 selectedCandidate.webinar_intent === 'medium' ? 'bg-yellow-100 text-yellow-700' :
-  //                   selectedCandidate.webinar_intent === 'low' ? 'bg-red-100 text-red-700' :
-  //                     'bg-blue-50 text-blue-600'
-  //                 }`}>
-  //                 {selectedCandidate.webinar_intent || 'N/A'}
-  //               </span>
-  //             </div>
-
-  //             <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-  //               <span className="text-sm font-medium text-gray-700">Post-Webinar Intent</span>
-  //               <span className={`px-3 py-1 rounded-full text-xs font-semibold ${selectedCandidate.post_intent === 'high' ? 'bg-emerald-100 text-emerald-700' :
-  //                 selectedCandidate.post_intent === 'medium' ? 'bg-yellow-100 text-yellow-700' :
-  //                   selectedCandidate.post_intent === 'low' ? 'bg-red-100 text-red-700' :
-  //                     'bg-blue-50 text-blue-600'
-  //                 }`}>
-  //                 {selectedCandidate.post_intent || 'N/A'}
-  //               </span>
-  //             </div>
-  //           </div>
-
-  //           {/* Additional Details */}
-  //           {/* Additional Details */}
-  //           {(selectedCandidate.reason || selectedCandidate.interest || selectedCandidate.familiarity || selectedCandidate.resume_url) && (
-  //             <div className="space-y-4 md:col-span-2">
-  //               <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">Additional Information</h3>
-
-  //               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-  //                 {selectedCandidate.reason && (
-  //                   <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-lg border border-blue-200">
-  //                     <div className="flex items-start gap-2">
-  //                       <svg className="w-5 h-5 text-indigo-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-  //                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-  //                       </svg>
-  //                       <div className="flex-1">
-  //                         <p className="text-xs text-indigo-700 uppercase font-semibold mb-1">Reason for Interest</p>
-  //                         <p className="text-sm text-gray-800">{selectedCandidate.reason}</p>
-  //                       </div>
-  //                     </div>
-  //                   </div>
-  //                 )}
-
-  //                 {selectedCandidate.interest && (
-  //                   <div className="bg-gradient-to-br from-purple-50 to-pink-50 p-4 rounded-lg border border-purple-200">
-  //                     <div className="flex items-start gap-2">
-  //                       <svg className="w-5 h-5 text-purple-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-  //                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-  //                       </svg>
-  //                       <div className="flex-1">
-  //                         <p className="text-xs text-purple-700 uppercase font-semibold mb-1">Areas of Interest</p>
-  //                         <p className="text-sm text-gray-800">{selectedCandidate.interest}</p>
-  //                       </div>
-  //                     </div>
-  //                   </div>
-  //                 )}
-
-  //                 {selectedCandidate.familiarity && (
-  //                   <div className="bg-gradient-to-br from-green-50 to-emerald-50 p-4 rounded-lg border border-green-200">
-  //                     <div className="flex items-start gap-2">
-  //                       <svg className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-  //                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-  //                       </svg>
-  //                       <div className="flex-1">
-  //                         <p className="text-xs text-green-700 uppercase font-semibold mb-1">Familiarity Level</p>
-  //                         <p className="text-sm text-gray-800 capitalize">{selectedCandidate.familiarity}</p>
-  //                       </div>
-  //                     </div>
-  //                   </div>
-  //                 )}
-
-  //                 {selectedCandidate.resume_url && (
-  //                   <div className="bg-gradient-to-br from-amber-50 to-orange-50 p-4 rounded-lg border border-amber-200">
-  //                     <div className="flex items-start gap-2">
-  //                       <svg className="w-5 h-5 text-amber-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-  //                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-  //                       </svg>
-  //                       <div className="flex-1">
-  //                         <p className="text-xs text-amber-700 uppercase font-semibold mb-1">Resume</p>
-  //                         <a
-  //                           href={selectedCandidate.resume_url}
-  //                           target="_blank"
-  //                           rel="noopener noreferrer"
-  //                           className="inline-flex items-center gap-2 text-sm text-indigo-600 hover:text-indigo-700 font-medium mt-1"
-  //                         >
-  //                           View Resume
-  //                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-  //                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-  //                           </svg>
-  //                         </a>
-  //                       </div>
-  //                     </div>
-  //                   </div>
-  //                 )}
-  //               </div>
-  //             </div>
-  //           )}
-
-  //           {/* Notes */}
-  //           {selectedCandidate.notes && (
-  //             <div className="md:col-span-2">
-  //               <h3 className="text-lg font-semibold text-gray-900 border-b pb-2 mb-3">Notes</h3>
-  //               <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-  //                 <p className="text-sm text-gray-700 whitespace-pre-wrap">{selectedCandidate.notes}</p>
-  //               </div>
-  //             </div>
-  //           )}
-  //         </div>
-
-  //         {/* Footer Actions */}
-  //         <div className="p-6 bg-gray-50 rounded-b-2xl flex justify-between items-center border-t">
-  //           <button
-  //             onClick={() => {
-  //               if (selectedCandidate.is_present === 1) {
-  //                 window.open(`/users/profile/${selectedCandidate.user_id}`, '_blank');
-  //               }
-  //             }}
-  //             disabled={selectedCandidate.is_present !== 1}
-  //             className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${selectedCandidate.is_present === 1
-  //               ? 'bg-indigo-600 text-white hover:bg-indigo-700'
-  //               : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-  //               }`}
-  //           >
-  //             <User className="w-4 h-4" />
-  //             View Full Profile
-  //           </button>
-
-  //           <button
-  //             onClick={closeModal}
-  //             className="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium"
-  //           >
-  //             Close
-  //           </button>
-  //         </div>
-  //       </div>
-  //     </div>
-  //   );
-  // };
 
 
 
@@ -850,14 +1348,14 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
 
     return (
       <div
-        className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4"
-        onClick={closeModal}
+        className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+        onClick={() => setIsModalOpen(false)}
       >
         <div
           className="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[95vh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Compact Header */}
+          {/* Header */}
           <div className="bg-gradient-to-r from-indigo-600 to-indigo-700 p-4 rounded-t-2xl">
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-3">
@@ -872,7 +1370,7 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
                 </div>
               </div>
               <button
-                onClick={closeModal}
+                onClick={() => setIsModalOpen(false)}
                 className="text-white hover:bg-indigo-500 rounded-full p-1.5 transition-colors"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -882,7 +1380,7 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
             </div>
           </div>
 
-          {/* Compact Status Steps */}
+          {/* Status Steps */}
           <div className="px-6 py-4 bg-gray-50 border-b">
             <div className="flex justify-between items-center relative max-w-3xl mx-auto">
               <div className="absolute top-3 left-0 right-0 h-0.5 bg-gray-200" style={{ zIndex: 0 }}>
@@ -939,10 +1437,8 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
             </div>
           </div>
 
-          {/* Compact Content Grid */}
-          {/* Compact Content Grid */}
+          {/* Details Grid */}
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-
             {/* Contact Information */}
             <div className="space-y-3">
               <h3 className="text-sm font-semibold text-gray-900 border-b pb-1.5">Contact</h3>
@@ -967,7 +1463,7 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
                 <Calendar className="w-4 h-4 text-indigo-600 mt-0.5 flex-shrink-0" />
                 <div>
                   <p className="text-[10px] text-gray-500 uppercase">Registration</p>
-                  <p className="text-xs font-medium text-gray-900">{new Date(selectedCandidate.registration_date).toLocaleDateString()}</p>
+                  <p className="text-xs font-medium text-gray-900">{formatDate(selectedCandidate.registration_date)}</p>
                 </div>
               </div>
 
@@ -1023,50 +1519,52 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
             </div>
 
             {/* Additional Info */}
-            <div className="space-y-3">
+            <div className="space-y-3 md:col-span-2">
               <h3 className="text-sm font-semibold text-gray-900 border-b pb-1.5">Additional Info</h3>
 
-              {selectedCandidate.reason && (
-                <div className="bg-blue-50 p-2 rounded border border-blue-200">
-                  <p className="text-[10px] text-blue-700 uppercase font-semibold mb-0.5">Reason</p>
-                  <p className="text-xs text-gray-800 line-clamp-2">{selectedCandidate.reason}</p>
-                </div>
-              )}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {selectedCandidate.reason && (
+                  <div className="bg-blue-50 p-2 rounded border border-blue-200">
+                    <p className="text-[10px] text-blue-700 uppercase font-semibold mb-0.5">Reason</p>
+                    <p className="text-xs text-gray-800">{selectedCandidate.reason}</p>
+                  </div>
+                )}
 
-              {selectedCandidate.interest && (
-                <div className="bg-purple-50 p-2 rounded border border-purple-200">
-                  <p className="text-[10px] text-purple-700 uppercase font-semibold mb-0.5">Interest</p>
-                  <p className="text-xs text-gray-800 line-clamp-2">{selectedCandidate.interest}</p>
-                </div>
-              )}
+                {selectedCandidate.interest && (
+                  <div className="bg-purple-50 p-2 rounded border border-purple-200">
+                    <p className="text-[10px] text-purple-700 uppercase font-semibold mb-0.5">Interest</p>
+                    <p className="text-xs text-gray-800">{selectedCandidate.interest}</p>
+                  </div>
+                )}
 
-              {selectedCandidate.familiarity && (
-                <div className="bg-green-50 p-2 rounded border border-green-200">
-                  <p className="text-[10px] text-green-700 uppercase font-semibold mb-0.5">Familiarity</p>
-                  <p className="text-xs text-gray-800 capitalize">{selectedCandidate.familiarity}</p>
-                </div>
-              )}
+                {selectedCandidate.familiarity && (
+                  <div className="bg-green-50 p-2 rounded border border-green-200">
+                    <p className="text-[10px] text-green-700 uppercase font-semibold mb-0.5">Familiarity</p>
+                    <p className="text-xs text-gray-800 capitalize">{selectedCandidate.familiarity}</p>
+                  </div>
+                )}
 
-              {selectedCandidate.resume_url && (
-                <div className="bg-amber-50 p-2 rounded border border-amber-200">
-                  <a
-                    href={selectedCandidate.resume_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-700 font-medium"
-                  >
-                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    View Resume
-                  </a>
-                </div>
-              )}
+                {selectedCandidate.resume_url && (
+                  <div className="bg-amber-50 p-2 rounded border border-amber-200">
+
+                    <a href={selectedCandidate.resume_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-700 font-medium"
+                    >
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      View Resume
+                    </a>
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Notes - Full Width */}
+            {/* Notes */}
             {selectedCandidate.notes && (
-              <div className="lg:col-span-3">
+              <div className="md:col-span-2">
                 <h3 className="text-sm font-semibold text-gray-900 border-b pb-1.5 mb-2">Notes</h3>
                 <div className="bg-amber-50 border border-amber-200 rounded p-3 max-h-20 overflow-y-auto">
                   <p className="text-xs text-gray-700 whitespace-pre-wrap">{selectedCandidate.notes}</p>
@@ -1075,7 +1573,7 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
             )}
           </div>
 
-          {/* Compact Footer */}
+          {/* Footer */}
           <div className="px-6 py-3 bg-gray-50 rounded-b-2xl flex justify-between items-center border-t">
             <button
               onClick={() => {
@@ -1094,547 +1592,881 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
             </button>
 
             <button
-              onClick={closeModal}
+              onClick={() => setIsModalOpen(false)}
               className="px-3 py-1.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-xs font-medium"
             >
               Close
             </button>
           </div>
         </div>
-      </div>
+      </div >
     );
   };
+
+
+
+
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-73px)]">
-      <div className="mb-6">
-        <button
-          onClick={onBack}
-          className="flex items-center gap-2 text-indigo-600 hover:text-indigo-700 mb-4 transition-colors font-medium"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Back to Webinars
-        </button>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50">
+      {/* Header */}
+      <div className="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div className="max-w-[1600px] mx-auto px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <button
+                onClick={onBack}
+                className="flex items-center gap-2 text-slate-600 hover:text-indigo-600 transition-colors font-medium group"
+              >
+                <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
+                Back
+              </button>
+              <div className="h-8 w-px bg-slate-300"></div>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900">Webinar Details</h1>
+                <p className="text-sm text-slate-500">{formatDateTime(webinarDate)}</p>
+              </div>
+            </div>
 
-        <div className="flex justify-between items-center">
-          <div>
-            <h2 className="text-3xl font-bold text-gray-900">Webinar Details</h2>
-            <p className="text-gray-600 mt-1">{formatDate(webinarDate)}</p>
-          </div>
-
-          <div className="bg-gradient-to-r from-indigo-600 to-indigo-700 text-white px-6 py-4 rounded-xl shadow-lg">
-            <div className="text-sm font-medium opacity-90">Total Candidates</div>
-            <div className="text-3xl font-bold">{candidates.length || 0}</div>
+            <div className="flex items-center gap-4">
+              <div className="bg-gradient-to-r from-indigo-500 to-indigo-600 text-white px-6 py-3 rounded-xl shadow-lg">
+                <div className="text-xs font-medium opacity-90">Total Candidates</div>
+                <div className="text-2xl font-bold">{candidates.length || 0}</div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      <FilterBar />
-      <div className="bg-white rounded-xl shadow-lg overflow-hidden border border-gray-200">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            {/* <thead className="bg-gradient-to-r from-indigo-600 to-indigo-700">
-              <tr>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-white uppercase tracking-wider">Name</th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-white uppercase tracking-wider">Webinar Joined Date</th>
-                <th className="px-6 py-4 text-center text-xs font-semibold text-white uppercase tracking-wider">Pre Intent</th>
-                <th className="px-6 py-4 text-center text-xs font-semibold text-white uppercase tracking-wider">Webinar Intent</th>
-                <th className="px-6 py-4 text-center text-xs font-semibold text-white uppercase tracking-wider">Post Intent</th>
-                <th className="px-6 py-4 text-center text-xs font-semibold text-white uppercase tracking-wider">Profile</th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-white uppercase tracking-wider" style={{ minWidth: '300px' }}>Notes</th>
-              </tr>
-            </thead> */}
-            <thead className="bg-gradient-to-r from-indigo-600 to-indigo-700">
-              <tr>
-                <th className="px-4 py-4 text-center text-xs font-semibold text-white uppercase tracking-wider">
-                  ID
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-white uppercase tracking-wider">Name</th>
-                <th className="px-6 py-4 text-left text-xs font-semibold text-white uppercase tracking-wider">Enrollment Date</th>
-                <th className="px-6 py-4 text-center text-xs font-semibold text-white uppercase tracking-wider">
-                  <div>Intent</div>
-                  <div className="flex justify-around mt-2 pt-2 border-t border-indigo-400">
-                    <span className="text-[10px]">Pre</span>
-                    <span className="text-[10px]">Webinar</span>
-                    <span className="text-[10px]">Post</span>
-                  </div>
-                </th>
-                {/* <th className="px-6 py-4 text-center text-xs font-semibold text-white uppercase tracking-wider">
-                  <div>Status</div>
-                  <div className="flex justify-around mt-2 pt-2 border-t border-indigo-400">
-                    <span className="text-[10px]">Confirmed</span>
-                    <span className="text-[10px]">Attended</span>
-                    <span className="text-[10px]">Converted</span>
-                  </div>
-                </th> */}
 
-                <th className="px-6 py-4 text-center text-xs font-semibold text-white uppercase tracking-wider">
-                  <div>Status</div>
-                  <div className="flex justify-around mt-2 pt-2 border-t border-indigo-400 gap-6">
-                    <span className="text-[10px]">Confirmed</span>
-                    <span className="text-[10px] ml-4">Attended</span>
-                    <span className="text-[10px]">Converted</span>
-                  </div>
-                </th>
-                {/* <th className="px-6 py-4 text-center text-xs font-semibold text-white uppercase tracking-wider">Profile</th> */}
-                <th className="px-6 py-4 text-center text-xs font-semibold text-white uppercase tracking-wider">
-                  View Details
-                </th>
+      {/* Filter and Search Bar */}
+      <div className="max-w-[1600px] mx-auto px-6 py-4">
+        <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+          <div className="flex items-center gap-4 flex-wrap">
+            <div className="flex items-center gap-3 flex-1 min-w-[300px]">
+              {/* Search */}
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Search by name, email, or phone..."
+                  className="w-full pl-11 pr-4 py-2.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none bg-white transition-all"
+                />
+              </div>
 
-                <th className="px-6 py-4 text-left text-xs font-semibold text-white uppercase tracking-wider" style={{ minWidth: '300px' }}>Notes</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {candidates.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="px-6 py-12 text-center">
-                    <div className="flex flex-col items-center justify-center">
-                      <Calendar className="w-16 h-16 text-gray-300 mb-4" />
-                      <p className="text-gray-500 text-lg font-medium">No candidates found for this webinar</p>
-                      <p className="text-gray-400 text-sm mt-1">Try checking a different date</p>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                currentCandidates.map((candidate, index) => {
-                  const serialNumber = indexOfFirstItem + index + 1;
+              {/* Filter Selector */}
+              <div className="relative">
+                <select
+                  value={activeFilterType || ''}
+                  onChange={(e) =>
+                    setActiveFilterType(e.target.value || null)
+                  }
+                  className="px-4 py-2.5 text-sm rounded-lg border border-slate-300
+      bg-slate-50 hover:bg-white focus:ring-2 focus:ring-indigo-500
+      font-medium text-slate-700 shadow-sm cursor-pointer"
+                >
+                  <option value="">No Filter Highlight</option>
+                  <option value="status">Apply Status Filter</option>
+                  <option value="intent">Apply Intent Filter</option>
+                </select>
+              </div>
 
-                  return (
+              {/* SORT */}
+              <div className="flex items-center gap-2">
+                <select
+                  value={sortOption}
+                  onChange={(e) => setSortOption(e.target.value)}
+                  className="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-slate-50"
+                >
+                  <option value="">No Sorting</option>
+                  <option value="date_asc">Sort by Registration Date (ASC)</option>
+                  <option value="date_desc">Sort by Registration Date (DESC)</option>
+                  <option value="name_asc">Sort by Name (ASC)</option>
+                  <option value="name_desc">Sort by Name (DESC)</option>
+                </select>
+              </div>
+            </div>
+          </div>
 
-                    // <tr key={candidate.id} className="hover:bg-gray-50 transition-colors">
-                    // <tr
-                    //   key={candidate.id}
-                    //   onClick={() => handleRowClick(candidate)}
-                    //   className="hover:bg-indigo-50 transition-colors cursor-pointer"
-                    // >
-                    <tr
-                      key={candidate.id}
-                      className="hover:bg-indigo-50 transition-colors"
+          <div className="mt-3 text-sm text-slate-600">
+            Showing <span className="font-semibold text-indigo-600">{filteredCandidates.length}</span> of{' '}
+            <span className="font-semibold text-slate-900">{candidates.length}</span> candidates
+          </div>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="max-w-[1600px] mx-auto px-6 pb-6">
+        <div className="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+          <div className="relative overflow-x-auto">
+            {filterLoading && (
+              <div className="absolute inset-0 bg-white/70 flex items-center justify-center z-20">
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600"></div>
+              </div>
+            )}
+
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-gradient-to-br from-indigo-500 to-indigo-600 text-white">
+                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider">ID</th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Name</th>
+                  {isAdmin && (
+                    // <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider">Assigned To</th>
+                    <th
+                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider"
+                      style={{ minWidth: '160px' }}
                     >
-                      <td className="px-4 py-4 text-center font-semibold text-gray-700">
-                        {candidate.id}
-                      </td>
+                      Assigned To
+                    </th>
 
-                      {/* Status Column with Sliding Checkboxes */}
-                      <td className="px-6 py-4">
-                        <div className="flex items-start gap-4">
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center text-white font-semibold shadow-md">
-                            {candidate.first_name.charAt(0)}{candidate.last_name.charAt(0)}
-                          </div>
-                          <div>
-                            <div className="font-medium text-gray-900">
-                              {candidate.first_name} {candidate.last_name}
-                            </div>
-                            <div className="text-sm text-gray-500 flex items-center gap-2 mt-1">
-                              <Mail className="w-3 h-3" />
-                              {candidate.email}
-                            </div>
-                            <div className="text-sm text-gray-500 flex items-center gap-2 mt-1">
-                              <Phone className="w-3 h-3" />
-                              {candidate.mobile_number}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-2 text-gray-700">
-                          <Calendar className="w-10 h-10 text-indigo-600" />
-                          <span className="text-sm">{formatDate(candidate.registration_date)}</span>
-                        </div>
-                      </td>
-                      {/* <td className="px-6 py-4 text-center">
-                      <span className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${
-                        candidate.pre_intent === 'high' 
-                          ? 'bg-emerald-100 text-emerald-700' 
-                          : candidate.pre_intent === 'medium'
-                          ? 'bg-yellow-100 text-yellow-700'
-                          : 'bg-red-100 text-red-700'
-                      }`}>
-                        {candidate.pre_intent || 'N/A'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <span className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${
-                        candidate.webinar_intent === 'high' 
-                          ? 'bg-emerald-100 text-emerald-700' 
-                          : candidate.webinar_intent === 'medium'
-                          ? 'bg-yellow-100 text-yellow-700'
-                          : 'bg-red-100 text-red-700'
-                      }`}>
-                        {candidate.webinar_intent || 'N/A'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <span className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${
-                        candidate.post_intent === 'high' 
-                          ? 'bg-emerald-100 text-emerald-700' 
-                          : candidate.post_intent === 'medium'
-                          ? 'bg-yellow-100 text-yellow-700'
-                          : 'bg-red-100 text-red-700'
-                      }`}>
-                        {candidate.post_intent || 'N/A'}
-                      </span>
-                    </td> */}
-                      {/* <td className="px-6 py-4 text-center">
-                      {renderIntentCell(candidate, 'pre_intent')}
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      {renderIntentCell(candidate, 'webinar_intent')}
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      {renderIntentCell(candidate, 'post_intent')}
-                    </td> */}
+                  )}
+                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider">Registration</th>
+                  <th
+                    className={`px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider transition-colors
+  ${activeFilterType === 'intent'
+                        ? 'bg-indigo-600/20 text-white'
+                        : ''
+                      }`}
+                  >
 
-                      {/* <td className="px-6 py-4 text-center">
 
-                      <button
-                        disabled={candidate.is_present !== 1}
-                        onClick={() => {
-                          if (candidate.is_present === 1) {
-                            window.open(
-                              `/users/profile/${candidate.user_id}`,
-                              '_blank'
-                            );
-                          }
-                        }}
-                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors
-    ${candidate.is_present === 1
-                            ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-                            : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+
+                    <div className="flex justify-center items-center gap-1">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-xs font-bold tracking-wide
+      ${activeFilterType === 'intent'
+                            ? 'bg-amber-400 text-indigo-900 shadow'
+                            : 'text-white'
                           }`}
                       >
-                        <User className="w-4 h-4" />
-                        {candidate.is_present === 1 ? 'View' : 'View'}
-                      </button>
-
-                    </td> */}
-
+                        <ArrowUpDown className="inline w-3 h-3 mr-1" />
+                        INTENT
+                      </span>
+                    </div>
 
 
-                      {/* Combined Intent Column */}
-                      <td className="px-6 py-4">
-                        <div className="flex justify-around items-center gap-2">
-                          {/* Pre Intent */}
-                          <div className="flex-1 text-center">
-                            {renderIntentCell(candidate, 'pre_intent')}
+
+
+                    <div className="flex justify-around mt-2">
+                      {['PRE', 'WEBINAR', 'POST'].map(label => (
+                        <span
+                          key={label}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide
+        ${activeFilterType === 'intent'
+                              ? 'bg-amber-200 text-indigo-900 shadow-sm'
+                              : 'text-white'
+                            }`}
+                        >
+                          {label}
+                        </span>
+                      ))}
+                    </div>
+
+
+                    <div className="flex justify-center mt-2 gap-3">
+
+                      {['pre', 'webinar', 'post'].map(type => (
+
+
+                        <FilterDropdown
+                          value={intentSort[type]}
+                          options={[
+                            { value: '', label: 'All' },
+                            { value: 'high', label: 'High → Low' },
+                            { value: 'low', label: 'Low → High' }
+                          ]}
+                          colorMap={intentColors}
+                          onChange={(val) => {
+                            setFilterLoading(true);
+                            setIntentSort(prev => ({ ...prev, [type]: val }));
+                            setTimeout(() => setFilterLoading(false), 500);
+                          }}
+                        />
+
+
+
+                      ))}
+                    </div>
+                  </th>
+
+
+
+
+
+
+                  <th
+                    className={`px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider transition-colors
+  ${activeFilterType === 'status'
+                        ? 'bg-indigo-600/20 text-white'
+                        : ''
+                      }`}
+                  >
+
+
+                    <div className="flex justify-center items-center gap-1">
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-xs font-bold tracking-wide
+      ${activeFilterType === 'status'
+                            ? 'bg-emerald-400 text-slate-900 shadow'
+                            : 'text-white'
+                          }`}
+                      >
+                        <CheckCircle className="inline w-3 h-3 mr-1" />
+                        STATUS
+                      </span>
+                    </div>
+
+
+
+
+                    <div className="flex justify-around mt-2">
+                      {['CONFIRMED', 'ATTENDED', 'CONVERTED'].map(label => (
+                        <span
+                          key={label}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide
+        ${activeFilterType === 'status'
+                              ? 'bg-emerald-200 text-slate-900 shadow-sm'
+                              : 'text-white'
+                            }`}
+                        >
+                          {label}
+                        </span>
+                      ))}
+                    </div>
+
+
+                    <div className="flex justify-around mt-1 gap-2">
+                      {['confirmed', 'attended', 'converted'].map(status => (
+
+
+                        <FilterDropdown
+                          value={statusFilters[status]}
+                          options={[
+                            { value: '', label: 'All' },
+                            { value: 'yes', label: 'Yes' },
+                            { value: 'no', label: 'No' }
+                          ]}
+                          colorMap={statusColors}
+                          onChange={(val) => {
+                            setFilterLoading(true);
+                            setStatusFilters(prev => ({ ...prev, [status]: val }));
+                            setTimeout(() => setFilterLoading(false), 500);
+                          }}
+                        />
+
+
+
+                      ))}
+                    </div>
+                  </th>
+
+                  {/* <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider">Whatsapp Joined</th> */}
+                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider">
+                    <div className="flex items-center justify-center gap-1.5">
+                      <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                      </svg>
+                      WhatsApp Joined
+                    </div>
+                  </th>
+                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider">Attendance (Duration)</th>
+                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider">QnA</th>
+                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider">Feedback</th>
+                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider">Certificate</th>
+
+
+
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider" style={{ minWidth: '250px' }}>Notes</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {currentCandidates.length === 0 ? (
+                  <tr>
+                    {/* <td colSpan={isAdmin ? "7" : "6"} className="px-6 py-16 text-center"> */}
+                    <td colSpan={isAdmin ? "11" : "10"} className="px-6 py-16 text-center">
+                      <div className="flex flex-col items-center justify-center">
+                        <Calendar className="w-16 h-16 text-slate-300 mb-4" />
+                        <p className="text-slate-500 text-lg font-medium">No candidates found</p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
+                  currentCandidates.map((candidate) => (
+                    <tr key={candidate.id} className="hover:bg-slate-50 transition-colors">
+                      {/* ID */}
+                      <td className="px-4 py-3 text-center font-bold text-slate-700">{candidate.id}</td>
+
+                      {/* Name */}
+                      <td className="px-4 py-3">
+                        <div className="flex items-center justify-between gap-3">
+                          {/* Left side: Avatar + Info */}
+                          <div className="flex items-center gap-3 flex-1 min-w-0">
+                            {/* Avatar */}
+                            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-600
+        flex items-center justify-center text-white font-semibold text-sm shadow-md flex-shrink-0">
+                              {candidate.first_name.charAt(0)}
+                              {candidate.last_name.charAt(0)}
+                            </div>
+
+                            {/* Name + Email + Mobile */}
+                            <div className="flex-1 min-w-0">
+                              <div className="font-semibold text-slate-900 text-sm">
+                                {candidate.first_name} {candidate.last_name}
+                              </div>
+
+                              <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                                <Mail className="w-3 h-3 flex-shrink-0" />
+                                <span className="truncate">{candidate.email}</span>
+                              </div>
+
+                              <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                                <Phone className="w-3 h-3 flex-shrink-0" />
+                                {candidate.mobile_number}
+                              </div>
+                            </div>
                           </div>
 
-                          {/* Webinar Intent */}
-                          <div className="flex-1 text-center">
-                            {renderIntentCell(candidate, 'webinar_intent')}
-                          </div>
+                          {/* Right side: Buttons stacked vertically */}
+                          <div className="flex flex-col gap-2 flex-shrink-0">
+                            {/* VIEW PROFILE BUTTON */}
+                            <button
+                              onClick={() => {
+                                setSelectedCandidate(candidate);
+                                setIsModalOpen(true);
+                              }}
+                              className="flex items-center gap-1 px-3 py-1.5
+          bg-indigo-600 hover:bg-indigo-700
+          text-white text-xs font-semibold
+          rounded-lg shadow transition whitespace-nowrap"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              View Profile
+                            </button>
 
-                          {/* Post Intent */}
-                          <div className="flex-1 text-center">
-                            {renderIntentCell(candidate, 'post_intent')}
+                            {/* VIEW RESUME BUTTON */}
+                            {candidate?.resume_url && (
+                              <a
+                                href={candidate.resume_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex items-center gap-1 px-3 py-1.5
+                            bg-emerald-600 hover:bg-emerald-700
+                            text-white text-xs font-semibold
+                            rounded-lg shadow transition whitespace-nowrap"
+                              >
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                                View Resume
+                              </a>
+                            )}
                           </div>
                         </div>
                       </td>
 
-                      {/* Status Column with Sliding Checkboxes */}
-                      <td className="px-6 py-4">
+
+                      {/* Assigned To Counselor (Admin Only) */}
+                      {isAdmin && (
+                        <td className="px-4 py-3">
+                          <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium ${candidate.assigned_counsellor_name === 'Not Assigned'
+                            ? 'bg-slate-100 text-slate-600'
+                            : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                            }`}>
+                            <User className="w-3 h-3" />
+                            {candidate.assigned_counsellor_name}
+                          </div>
+                        </td>
+                      )}
+
+                      {/* Registration Date */}
+                      <td className="px-4 py-3 text-center text-xs text-slate-600">
+                        {formatDate(candidate.registration_date)}
+                      </td>
+
+                      {/* Intent */}
+                      <td className={`px-4 py-3 transition-all ${activeFilterType === 'intent' ? 'bg-orange-50' : ''}`}>
+                        <div className="flex justify-around items-center gap-2">
+                          {renderIntentCell(candidate, 'pre_intent')}
+                          {renderIntentCell(candidate, 'webinar_intent')}
+                          {renderIntentCell(candidate, 'post_intent')}
+                        </div>
+                      </td>
+
+                      {/* Status */}
+                      <td className={`px-4 py-3 transition-all ${activeFilterType === 'status' ? 'bg-orange-50' : ''}`}>
                         <div className="flex justify-around items-center gap-4">
-                          {/* Confirmed */}
-                          <label className="relative inline-flex items-center cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={candidate.confirmed === 1}
-                              onChange={() => handleStatusToggle(candidate.id, 'confirmed', candidate.confirmed === 1)}
-                              disabled={updatingStatus?.candidateId === candidate.id && updatingStatus?.statusType === 'confirmed'}
-                              className="sr-only peer"
-                            />
-                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                          </label>
+
+
+                          <div className="flex flex-col items-center justify-start min-h-[58px]">
+                            {/* <label className="relative inline-flex items-center cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={candidate.confirmed === 1}
+                                onChange={() =>
+                                  handleStatusToggle(candidate.id, 'confirmed', candidate.confirmed === 1)
+                                }
+                                className="sr-only peer"
+                              />
+                              <div className="w-11 h-6 bg-slate-200 rounded-full peer-checked:bg-blue-600
+      after:content-[''] after:absolute after:top-[2px] after:left-[2px]
+      after:bg-white after:border after:rounded-full after:h-5 after:w-5
+      after:transition-all peer-checked:after:translate-x-full">
+                              </div>
+                            </label> */}
+
+                            <label className="relative inline-flex items-center cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={candidate.confirmed === 1}
+                                onChange={() =>
+                                  handleStatusToggle(candidate.id, 'confirmed', candidate.confirmed === 1)
+                                }
+                                className="sr-only peer"
+                              />
+                              <div
+                                className={`w-11 h-6 rounded-full transition-all
+      bg-slate-200 peer-checked:bg-blue-600
+      after:content-[''] after:absolute after:top-[2px] after:left-[2px]
+      after:bg-white after:border after:rounded-full after:h-5 after:w-5
+      after:transition-all peer-checked:after:translate-x-full`}
+                              />
+                            </label>
+
+
+                            {/* Log space always reserved */}
+                            {/* <div className="h-[16px] flex items-center justify-center mt-1">
+                              {isAdmin && candidate.status_updaters.confirmed?.length > 0 && (
+                                <button
+                                  onClick={() =>
+                                    setLogsModal({
+                                      open: true,
+                                      // title: 'Confirmed Logs',
+                                      // logs: candidate.status_updaters.confirmed
+                                      title: `${intentType === 'pre_intent' ? 'Pre-Webinar' : intentType === 'webinar_intent' ? 'Webinar' : 'Post-Webinar'} Intent Logs`,
+                                      logs: candidate.intent_logs[intentType],
+                                    })
+                                  }
+                                  className="text-[11px] text-emerald-600 hover:text-emerald-800 font-medium"
+                                >
+                                  View Logs
+                                </button>
+                              )}
+                            </div> */}
+
+                            {/* Log space always reserved */}
+                            <div className="h-[16px] flex items-center justify-center mt-1">
+                              {isAdmin && candidate.status_updaters.confirmed?.length > 0 && (
+                                <button
+                                  onClick={() =>
+                                    setLogsModal({
+                                      open: true,
+                                      title: 'Confirmed Logs',
+                                      logs: candidate.status_updaters.confirmed,
+                                      currentUserId: userId
+                                    })
+                                  }
+                                  className="text-[11px] text-emerald-600 hover:text-emerald-800 font-medium"
+                                >
+                                  View Logs
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
 
                           {/* Attended */}
-                          {/* <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={candidate.attended === 1}
-                            onChange={() => handleStatusToggle(candidate.id, 'attended', candidate.attended === 1)}
-                            disabled={updatingStatus?.candidateId === candidate.id && updatingStatus?.statusType === 'attended'}
-                            className="sr-only peer"
-                          />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-emerald-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-                        </label> */}
-                          {/* <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={candidate.attended === 1}
-                            onChange={() =>
-                              handleStatusToggle(candidate.id, 'attended', candidate.attended === 1)
-                            }
-                            disabled={
-                              candidate.confirmed !== 1 || // 🔒 disable until confirmed
-                              (updatingStatus?.candidateId === candidate.id &&
-                                updatingStatus?.statusType === 'attended')
-                            }
-                            className="sr-only peer"
-                          />
 
-                          <div
-                            className={`w-11 h-6 rounded-full transition-all
-      ${candidate.confirmed !== 1
-                                ? 'bg-gray-300 cursor-not-allowed'
-                                : 'bg-gray-200 peer-checked:bg-emerald-600'}
-      peer-focus:ring-4 peer-focus:ring-emerald-300
-      after:content-[''] after:absolute after:top-[2px] after:left-[2px]
-      after:bg-white after:border after:border-gray-300 after:rounded-full
-      after:h-5 after:w-5 after:transition-all
-      peer-checked:after:translate-x-full
-    `}
-                          />
-                        </label> */}
-                          <div
-                            onClick={() => {
-                              if (candidate.confirmed !== 1) {
-                                handleDisabledClick('Please confirm the candidate first');
-                              }
-                            }}
-                          >
-                            <label className="relative inline-flex items-center cursor-pointer">
+
+                          <div className="flex flex-col items-center justify-start min-h-[58px]">
+                            <label
+                              className="relative inline-flex items-center cursor-pointer"
+                              onClick={(e) => {
+                                if (candidate.confirmed !== 1) {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  showToast('First, select Confirmed', 'error');
+                                }
+                              }}
+                            >
                               <input
                                 type="checkbox"
                                 checked={candidate.attended === 1}
                                 onChange={() =>
                                   handleStatusToggle(candidate.id, 'attended', candidate.attended === 1)
                                 }
-                                disabled={
-                                  candidate.confirmed !== 1 ||
-                                  (updatingStatus?.candidateId === candidate.id &&
-                                    updatingStatus?.statusType === 'attended')
-                                }
                                 className="sr-only peer"
                               />
+
                               <div
                                 className={`w-11 h-6 rounded-full transition-all
-        ${candidate.confirmed !== 1
-                                    ? 'bg-gray-300 cursor-not-allowed'
-                                    : 'bg-gray-200 peer-checked:bg-emerald-600'}
-        after:content-[''] after:absolute after:top-[2px] after:left-[2px]
-        after:bg-white after:border after:rounded-full
-        after:h-5 after:w-5 after:transition-all
-        peer-checked:after:translate-x-full
-      `}
-                              />
+      ${candidate.confirmed !== 1
+                                    ? 'bg-slate-300 cursor-not-allowed'
+                                    : 'bg-slate-200 peer-checked:bg-emerald-600'}
+      after:content-[''] after:absolute after:top-[2px] after:left-[2px]
+      after:bg-white after:border after:rounded-full after:h-5 after:w-5
+      after:transition-all peer-checked:after:translate-x-full`}
+                              ></div>
                             </label>
+
+                            {/* Log space always reserved */}
+                            {/* <div className="h-[16px] flex items-center justify-center mt-1">
+                              {isAdmin && candidate.status_updaters.attended?.length > 0 && (
+                                <button
+                                  onClick={() =>
+                                    setLogsModal({
+                                      open: true,
+                                      title: 'Attended Logs',
+                                      logs: candidate.status_updaters.attended
+                                    })
+                                  }
+                                  className="text-[11px] text-emerald-600 hover:text-emerald-800 font-medium"
+                                >
+                                  View Logs
+                                </button>
+                              )}
+                            </div> */}
+                            <div className="h-[16px] flex items-center justify-center mt-1">
+                              {isAdmin && candidate.status_updaters.attended?.length > 0 && (
+                                <button
+                                  onClick={() =>
+                                    setLogsModal({
+                                      open: true,
+                                      title: 'Attended Logs',
+                                      logs: candidate.status_updaters.attended,
+                                      currentUserId: userId  // ✅ ADD THIS
+                                    })
+                                  }
+                                  className="text-[11px] text-emerald-600 hover:text-emerald-800 font-medium"
+                                >
+                                  View Logs
+                                </button>
+                              )}
+                            </div>
                           </div>
 
 
-
-
                           {/* Converted */}
-                          {/* <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={candidate.converted === 1}
-                            onChange={() => handleStatusToggle(candidate.id, 'converted', candidate.converted === 1)}
-                            disabled={updatingStatus?.candidateId === candidate.id && updatingStatus?.statusType === 'converted'}
-                            className="sr-only peer"
-                          />
-                          <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
-                        </label> */}
-                          {/* <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={candidate.converted === 1}
-                            onChange={() =>
-                              handleStatusToggle(candidate.id, 'converted', candidate.converted === 1)
-                            }
-                            disabled={
-                              candidate.attended !== 1 || // 🔒 disable until attended
-                              (updatingStatus?.candidateId === candidate.id &&
-                                updatingStatus?.statusType === 'converted')
-                            }
-                            className="sr-only peer"
-                          />
 
-                          <div
-                            className={`w-11 h-6 rounded-full transition-all
-      ${candidate.attended !== 1
-                                ? 'bg-gray-300 cursor-not-allowed'
-                                : 'bg-gray-200 peer-checked:bg-purple-600'}
-      peer-focus:ring-4 peer-focus:ring-purple-300
-      after:content-[''] after:absolute after:top-[2px] after:left-[2px]
-      after:bg-white after:border after:border-gray-300 after:rounded-full
-      after:h-5 after:w-5 after:transition-all
-      peer-checked:after:translate-x-full
-    `}
-                          />
-                        </label> */}
-                          <div
-                            onClick={() => {
-                              if (candidate.attended !== 1) {
-                                handleDisabledClick('Please mark candidate as attended first');
-                              }
-                            }}
-                          >
-                            <label className="relative inline-flex items-center cursor-pointer">
+
+                          <div className="flex flex-col items-center justify-start min-h-[58px]">
+                            {/* <label className="relative inline-flex items-center cursor-pointer">
                               <input
                                 type="checkbox"
                                 checked={candidate.converted === 1}
                                 onChange={() =>
                                   handleStatusToggle(candidate.id, 'converted', candidate.converted === 1)
                                 }
-                                disabled={
-                                  candidate.attended !== 1 ||
-                                  (updatingStatus?.candidateId === candidate.id &&
-                                    updatingStatus?.statusType === 'converted')
-                                }
+                                disabled={candidate.attended !== 1}
                                 className="sr-only peer"
                               />
                               <div
                                 className={`w-11 h-6 rounded-full transition-all
         ${candidate.attended !== 1
-                                    ? 'bg-gray-300 cursor-not-allowed'
-                                    : 'bg-gray-200 peer-checked:bg-purple-600'}
+                                    ? 'bg-slate-300 cursor-not-allowed'
+                                    : 'bg-slate-200 peer-checked:bg-purple-600'}
         after:content-[''] after:absolute after:top-[2px] after:left-[2px]
-        after:bg-white after:border after:rounded-full
-        after:h-5 after:w-5 after:transition-all
-        peer-checked:after:translate-x-full
-      `}
+        after:bg-white after:border after:rounded-full after:h-5 after:w-5
+        after:transition-all peer-checked:after:translate-x-full`}
+                              />
+                            </label> */}
+
+
+                            <label
+                              className="relative inline-flex items-center cursor-pointer"
+                              onClick={(e) => {
+                                if (candidate.attended !== 1) {
+                                  e.preventDefault();
+                                  e.stopPropagation();
+                                  showToast('First, select Attended', 'error');
+                                }
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={candidate.converted === 1}
+                                onChange={() =>
+                                  handleStatusToggle(candidate.id, 'converted', candidate.converted === 1)
+                                }
+                                className="sr-only peer"
+                              />
+
+                              <div
+                                className={`w-11 h-6 rounded-full transition-all
+      ${candidate.attended !== 1
+                                    ? 'bg-slate-300 cursor-not-allowed'
+                                    : 'bg-slate-200 peer-checked:bg-purple-600'}
+      after:content-[''] after:absolute after:top-[2px] after:left-[2px]
+      after:bg-white after:border after:rounded-full after:h-5 after:w-5
+      after:transition-all peer-checked:after:translate-x-full`}
                               />
                             </label>
-                          </div>
 
+                            {/* Log space always reserved */}
+                            {/* <div className="h-[16px] flex items-center justify-center mt-1">
+                              {isAdmin && candidate.status_updaters.converted?.length > 0 && (
+                                <button
+                                  onClick={() =>
+                                    setLogsModal({
+                                      open: true,
+                                      title: 'Converted Logs',
+                                      logs: candidate.status_updaters.converted
+                                    })
+                                  }
+                                  className="text-[11px] text-emerald-600 hover:text-emerald-800 font-medium"
+                                >
+                                  View Logs
+                                </button>
+                              )}
+                            </div> */}
+                            <div className="h-[16px] flex items-center justify-center mt-1">
+                              {isAdmin && candidate.status_updaters.converted?.length > 0 && (
+                                <button
+                                  onClick={() =>
+                                    setLogsModal({
+                                      open: true,
+                                      title: 'Converted Logs',
+                                      logs: candidate.status_updaters.converted,
+                                      currentUserId: userId  // ✅ ADD THIS
+                                    })
+                                  }
+                                  className="text-[11px] text-emerald-600 hover:text-emerald-800 font-medium"
+                                >
+                                  View Logs
+                                </button>
+                              )}
+                            </div>
+                          </div>
 
                         </div>
                       </td>
 
-                      {/* Profile Column */}
-                      {/* <td className="px-6 py-4 text-center">
-                      <button
-                        disabled={candidate.is_present !== 1}
-                        onClick={() => {
-                          if (candidate.is_present === 1) {
-                            window.open(
-                              `/users/profile/${candidate.user_id}`,
-                              '_blank'
-                            );
-                          }
-                        }}
-                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors
-      ${candidate.is_present === 1
-                            ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-                            : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                          }`}
-                      >
-                        <User className="w-4 h-4" />
-                        View
-                      </button>
-                    </td> */}
-                      <td className="px-6 py-4 text-center">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation(); // ⛔ Prevent row click
-                            handleRowClick(candidate); // ✅ ALWAYS open popup
-                          }}
-                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium
-      bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors"
-                        >
-                          <User className="w-4 h-4" />
-                          View
-                        </button>
+
+                      {/* Whatsapp Joined */}
+                      <td className="px-4 py-3 text-center">
+                        {candidate.whatsapp_joined === 1 ? (
+                          <span className="inline-flex px-3 py-1 rounded-full bg-green-100 text-green-800 font-semibold text-sm">
+                            Yes
+                          </span>
+                        ) : (
+                          <span className="inline-flex px-3 py-1 rounded-full bg-red-100 text-red-800 font-semibold text-sm">
+                            No
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Attendance */}
+                      <td className="px-4 py-3 text-center">
+                        {candidate.attendance_minutes > 0 ? (
+                          <div className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold text-sm">
+                            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            {candidate.attendance_formatted}
+                          </div>
+                        ) : (
+                          <span className="text-slate-400 text-sm font-medium">-</span>
+                        )}
+                      </td>
+
+                      {/* QnA */}
+                      <td className="px-4 py-3 text-center">
+                        {candidate.qna_data ? (
+                          <button
+                            onClick={() => setQnaModal({ open: true, data: candidate.qna_data })}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-purple-50 text-purple-700 rounded-lg hover:bg-purple-100 transition text-xs font-semibold"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            View
+                          </button>
+                        ) : (
+                          <span className="text-slate-400 text-sm font-medium">-</span>
+                        )}
+                      </td>
+
+                      {/* Feedback */}
+                      <td className="px-4 py-3 text-center">
+                        {candidate.feedback_data ? (
+                          <button
+                            onClick={() => setFeedbackModal({ open: true, data: candidate.feedback_data })}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-50 text-amber-700 rounded-lg hover:bg-amber-100 transition text-xs font-semibold"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            View
+                          </button>
+                        ) : (
+                          <span className="text-slate-400 text-sm font-medium">-</span>
+                        )}
+                      </td>
+
+                      {/* Certificate */}
+                      <td className="px-4 py-3 text-center">
+                        <span className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${candidate.certificate_eligible === 'Eligible'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-rose-100 text-rose-700'
+                          }`}>
+                          {candidate.certificate_eligible}
+                        </span>
                       </td>
 
 
-                      <td className="px-6 py-4">
+
+                      {/* Notes */}
+                      <td className="px-4 py-3">
                         {editingNoteId === candidate.id ? (
                           <div className="space-y-2">
                             <textarea
                               value={noteText}
                               onChange={(e) => setNoteText(e.target.value)}
-                              placeholder="Enter notes about this candidate...&#10;• Point 1&#10;• Point 2&#10;• Point 3"
-                              className="w-full px-3 py-2 border border-indigo-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none text-sm resize-none bg-indigo-50/50"
-                              rows="4"
-                              style={{ whiteSpace: 'pre-wrap' }}
+                              placeholder="Enter your notes..."
+                              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none text-xs resize-none"
+                              rows="3"
                             />
                             <div className="flex gap-2">
                               <button
                                 onClick={() => handleSaveNote(candidate.id)}
                                 disabled={savingNote}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="flex items-center gap-1 px-3 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors text-xs font-medium disabled:opacity-50"
                               >
-                                <Save className="w-3.5 h-3.5" />
+                                <Save className="w-3 h-3" />
                                 {savingNote ? 'Saving...' : 'Save'}
                               </button>
                               <button
-                                onClick={handleCancelEdit}
+                                onClick={() => {
+                                  setEditingNoteId(null);
+                                  setNoteText('');
+                                }}
                                 disabled={savingNote}
-                                className="px-3 py-1.5 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium"
+                                className="px-3 py-1 bg-slate-200 text-slate-700 rounded-lg hover:bg-slate-300 transition-colors text-xs font-medium"
                               >
                                 Cancel
                               </button>
                             </div>
                           </div>
                         ) : (
-                          <div
-                            onClick={() => handleEditNote(candidate.id, candidate.notes)}
-                            className="group cursor-pointer"
-                          >
-                            {candidate.notes ? (
-                              <div className="bg-gray-50 rounded-lg p-3 border border-gray-200 hover:border-indigo-300 transition-all">
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="text-sm text-gray-700 whitespace-pre-wrap flex-1 min-h-[60px]">
-                                    {candidate.notes}
+                          <div className="space-y-2">
+                            {/* Show all counsellor notes for admin */}
+                            {/* {isAdmin && candidate.counsellor_notes && candidate.counsellor_notes.length > 0 && (
+                              <CounsellorNotesDisplay
+                                notes={candidate.counsellor_notes}
+                                currentUserId={userId}
+                              />
+                            )} */}
+
+                            {/* ADMIN VIEW */}
+                            {isAdmin && (
+                              <>
+                                {/* 1️⃣ Show counsellor notes if they exist */}
+                                {candidate.counsellor_notes?.length > 0 && (
+                                  <CounsellorNotesDisplay
+                                    notes={candidate.counsellor_notes}
+                                    currentUserId={userId}
+                                  />
+                                )}
+
+                                {/* 2️⃣ Fallback: show register_for_webinar.notes if NO counsellor notes */}
+                                {candidate.counsellor_notes?.length === 0 && candidate.notes && (
+                                  <div className="bg-slate-50 border border-slate-300 rounded-md p-2 text-xs text-slate-700">
+                                    <span className="font-semibold text-slate-600">Initial Note:</span>
+                                    <div className="mt-1 whitespace-pre-wrap">
+                                      {candidate.notes}
+                                    </div>
                                   </div>
-                                  <Edit3 className="w-4 h-4 text-gray-400 group-hover:text-indigo-600 transition-colors flex-shrink-0 mt-0.5" />
+                                )}
+                              </>
+                            )}
+
+
+                            {/* For counsellor: show their own note if exists */}
+                            {!isAdmin && candidate.notes && (
+                              <div className="bg-slate-50 rounded-lg p-2 border border-slate-200 mb-2">
+                                <div className="text-xs text-slate-700 whitespace-pre-wrap">
+                                  {candidate.notes}
                                 </div>
                               </div>
-                            ) : (
-                              <div className="bg-gray-50 rounded-lg p-3 border-2 border-dashed border-gray-300 hover:border-indigo-400 transition-all min-h-[60px] flex items-center justify-center">
-                                <div className="text-center">
-                                  <Edit3 className="w-5 h-5 text-gray-400 group-hover:text-indigo-600 transition-colors mx-auto mb-1" />
-                                  <span className="text-xs text-gray-500 group-hover:text-indigo-600">Click to add notes</span>
+                            )}
+
+                            {/* Edit button or add button */}
+                            <div
+                              onClick={() => {
+                                // Find current user's note
+                                const myNote = candidate.counsellor_notes?.find(n => n.user_id === userId);
+                                setEditingNoteId(candidate.id);
+                                setNoteText(myNote?.note || candidate.notes || '');
+                              }}
+                              className="group cursor-pointer"
+                            >
+                              {(isAdmin && candidate.counsellor_notes?.some(n => n.user_id === userId)) ||
+                                (!isAdmin && candidate.notes) ? (
+                                <div className="bg-indigo-50 rounded-lg p-2 border border-indigo-300 hover:border-indigo-400 transition-all flex items-center justify-center">
+                                  <Edit3 className="w-3 h-3 text-indigo-600 mr-1" />
+                                  <span className="text-xs text-indigo-700 font-medium">Edit My Note</span>
                                 </div>
-                              </div>
+                              ) : (
+                                <div className="bg-slate-50 rounded-lg p-2 border-2 border-dashed border-slate-300 hover:border-indigo-400 transition-all flex items-center justify-center">
+                                  <span className="text-xs text-slate-500 group-hover:text-indigo-600">Click to add note</span>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* View History Button - ADMIN ONLY */}
+                            {isAdmin && candidate.notes_logs && candidate.notes_logs.length > 0 && (
+                              <button
+                                onClick={() =>
+                                  setNotesModal({
+                                    open: true,
+                                    logs: candidate.notes_logs
+                                  })
+                                }
+                                className="flex items-center gap-1 text-[11px] text-indigo-600 hover:text-indigo-800 font-medium transition"
+                              >
+                                <History className="w-3.5 h-3.5" />
+                                View History ({candidate.notes_logs.length})
+                              </button>
                             )}
                           </div>
                         )}
                       </td>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
 
-
-
-
-
-
-          {/* Pagination Controls */}
-          {candidates.length > itemsPerPage && (
-            <div className="bg-white px-6 py-4 border-t border-gray-200">
+          {/* Pagination */}
+          {filteredCandidates.length > itemsPerPage && (
+            <div className="bg-slate-50 px-6 py-4 border-t border-slate-200">
               <div className="flex items-center justify-between">
-                {/* Page Info */}
-                <div className="text-sm text-gray-700">
+                <div className="text-sm text-slate-600">
                   Showing <span className="font-medium">{indexOfFirstItem + 1}</span> to{' '}
-                  <span className="font-medium">
-                    {Math.min(indexOfLastItem, candidates.length)}
-                  </span>{' '}
-                  of <span className="font-medium">{filteredCandidates.length}</span> candidates
+                  <span className="font-medium">{Math.min(indexOfLastItem, filteredCandidates.length)}</span> of{' '}
+                  <span className="font-medium">{filteredCandidates.length}</span>
                 </div>
 
-                {/* Page Numbers */}
                 <div className="flex items-center gap-2">
-                  {/* Previous Button */}
                   <button
-                    onClick={() => handlePageChange(currentPage - 1)}
+                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                     disabled={currentPage === 1}
-                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${currentPage === 1
-                      ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                      : 'bg-white text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 border border-gray-300'
+                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${currentPage === 1
+                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      : 'bg-white text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-300'
                       }`}
                   >
                     Previous
                   </button>
 
-                  {/* Page Numbers */}
                   <div className="flex gap-1">
                     {[...Array(totalPages)].map((_, index) => {
                       const pageNumber = index + 1;
-
-                      // Show first page, last page, current page, and pages around current
                       if (
                         pageNumber === 1 ||
                         pageNumber === totalPages ||
@@ -1643,73 +2475,84 @@ const WebinarDetail = ({ webinarDate, onBack }) => {
                         return (
                           <button
                             key={pageNumber}
-                            onClick={() => handlePageChange(pageNumber)}
+                            onClick={() => setCurrentPage(pageNumber)}
                             className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${currentPage === pageNumber
                               ? 'bg-indigo-600 text-white'
-                              : 'bg-white text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 border border-gray-300'
+                              : 'bg-white text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-300'
                               }`}
                           >
                             {pageNumber}
                           </button>
                         );
-                      } else if (
-                        pageNumber === currentPage - 2 ||
-                        pageNumber === currentPage + 2
-                      ) {
-                        return (
-                          <span key={pageNumber} className="px-2 py-2 text-gray-400">
-                            ...
-                          </span>
-                        );
+                      } else if (pageNumber === currentPage - 2 || pageNumber === currentPage + 2) {
+                        return <span key={pageNumber} className="px-2 py-2 text-slate-400">...</span>;
                       }
                       return null;
                     })}
                   </div>
 
-                  {/* Next Button */}
                   <button
-                    onClick={() => handlePageChange(currentPage + 1)}
+                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                     disabled={currentPage === totalPages}
-                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${currentPage === totalPages
-                      ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                      : 'bg-white text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 border border-gray-300'
+                    className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${currentPage === totalPages
+                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                      : 'bg-white text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 border border-slate-300'
                       }`}
                   >
                     Next
                   </button>
                 </div>
 
-                {/* Items per page selector (optional) */}
-                <div className="flex items-center gap-2">
-                  <label className="text-sm text-gray-700">Per page:</label>
-                  <select
-                    value={itemsPerPage}
-                    onChange={(e) => {
-                      setItemsPerPage(Number(e.target.value));
-                      setCurrentPage(1);
-                    }}
-                    className="px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
-                  >
-                    <option value="5">5</option>
-                    <option value="10">10</option>
-                    <option value="25">25</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                  </select>
-                </div>
+                <select
+                  value={itemsPerPage}
+                  onChange={(e) => {
+                    setItemsPerPage(Number(e.target.value));
+                    setCurrentPage(1);
+                  }}
+                  className="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none bg-white"
+                >
+                  <option value="10">10 / page</option>
+                  <option value="25">25 / page</option>
+                  <option value="50">50 / page</option>
+                  <option value="100">100 / page</option>
+                </select>
               </div>
             </div>
           )}
 
 
+          <LogsModal
+            open={logsModal.open}
+            title={logsModal.title}
+            logs={logsModal.logs}
+            currentUserId={userId} // Pass current user ID
+            onClose={() => setLogsModal({ open: false, title: '', logs: [] })}
+          />
 
+          <NotesHistoryModal
+            open={notesModal.open}
+            logs={notesModal.logs}
+            currentUserId={userId} // Pass current user ID
+            onClose={() => setNotesModal({ open: false, logs: [] })}
+          />
+
+          <QnAModal
+            open={qnaModal.open}
+            data={qnaModal.data}
+            onClose={() => setQnaModal({ open: false, data: null })}
+          />
+
+          <FeedbackModal
+            open={feedbackModal.open}
+            data={feedbackModal.data}
+            onClose={() => setFeedbackModal({ open: false, data: null })}
+          />
+
+          <CandidateModal />
 
         </div>
       </div>
-
-      {/* Candidate Detail Modal */}
-      <CandidateModal />
-    </div>
+    </div >
   );
 };
 

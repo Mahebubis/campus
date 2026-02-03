@@ -5,7 +5,7 @@ const AccountManagement = ({ user }) => {
     const [showCreateForm, setShowCreateForm] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
-    
+
     const [formData, setFormData] = useState({
         full_name: '',
         email: '',
@@ -15,9 +15,8 @@ const AccountManagement = ({ user }) => {
 
     const showToast = (message, type = 'success') => {
         const toast = document.createElement('div');
-        toast.className = `fixed top-6 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg ${
-            type === 'success' ? 'bg-green-500' : 'bg-red-500'
-        } text-white font-medium max-w-md text-center`;
+        toast.className = `fixed top-6 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg ${type === 'success' ? 'bg-green-500' : 'bg-red-500'
+            } text-white font-medium max-w-md text-center`;
         toast.textContent = message;
         document.body.appendChild(toast);
         setTimeout(() => {
@@ -26,12 +25,33 @@ const AccountManagement = ({ user }) => {
         }, 3000);
     };
 
+    // const handleInputChange = (e) => {
+    //     setFormData({
+    //         ...formData,
+    //         [e.target.name]: e.target.value
+    //     });
+    // };
+
     const handleInputChange = (e) => {
+        const { name, value } = e.target;
+
+        // Phone: allow only digits and max 10 characters
+        if (name === 'phone') {
+            const numericValue = value.replace(/\D/g, '');
+            if (numericValue.length > 10) return;
+            setFormData({
+                ...formData,
+                phone: numericValue
+            });
+            return;
+        }
+
         setFormData({
             ...formData,
-            [e.target.name]: e.target.value
+            [name]: value
         });
     };
+
 
     const handleCreateCounsellor = async () => {
         if (!formData.full_name || !formData.email || !formData.phone || !formData.password) {
@@ -87,7 +107,7 @@ const AccountManagement = ({ user }) => {
                             ADMIN
                         </span>
                     </div>
-                    
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="flex items-start gap-4">
                             <div className="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center">
@@ -176,14 +196,26 @@ const AccountManagement = ({ user }) => {
                                 <label className="block text-sm font-medium text-gray-700 mb-2">
                                     Phone *
                                 </label>
-                                <input
+                                {/* <input
                                     type="tel"
                                     name="phone"
                                     value={formData.phone}
                                     onChange={handleInputChange}
                                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
                                     placeholder="+1234567890"
+                                /> */}
+                                <input
+                                    type="tel"
+                                    name="phone"
+                                    value={formData.phone}
+                                    onChange={handleInputChange}
+                                    maxLength={10}
+                                    inputMode="numeric"
+                                    pattern="[0-9]{10}"
+                                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
+                                    placeholder="Enter 10 digit mobile number"
                                 />
+
                             </div>
 
                             <div>

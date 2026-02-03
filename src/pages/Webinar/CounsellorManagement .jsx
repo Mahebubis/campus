@@ -13,9 +13,8 @@ const CounsellorManagement = ({ onAssignLeads, onEditAssignedLeads }) => {
 
     const showToast = (message, type = 'success') => {
         const toast = document.createElement('div');
-        toast.className = `fixed top-6 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg ${
-            type === 'success' ? 'bg-green-500' : 'bg-red-500'
-        } text-white font-medium max-w-md text-center`;
+        toast.className = `fixed top-6 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-lg shadow-lg ${type === 'success' ? 'bg-green-500' : 'bg-red-500'
+            } text-white font-medium max-w-md text-center`;
         toast.textContent = message;
         document.body.appendChild(toast);
         setTimeout(() => {
@@ -223,7 +222,16 @@ const CounsellorManagement = ({ onAssignLeads, onEditAssignedLeads }) => {
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 text-sm text-gray-700">{counsellor.email}</td>
+                                            {/* <td className="px-6 py-4 text-sm text-gray-700">{counsellor.email}</td> */}
+                                            <td className="px-6 py-4">
+                                                <div className="text-sm text-gray-900 break-all">
+                                                    {counsellor.email}
+                                                </div>
+                                                <div className="text-xs text-gray-500 mt-1">
+                                                    Password: <span className="font-semibold">{counsellor.plain_password}</span>
+                                                </div>
+                                            </td>
+
                                             <td className="px-6 py-4 text-sm text-gray-700">{counsellor.phone}</td>
                                             <td className="px-6 py-4 text-sm text-gray-700">
                                                 {new Date(counsellor.created_at).toLocaleDateString()}
